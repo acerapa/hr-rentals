@@ -1,14 +1,16 @@
 services:
   db:
-    image: postgres
-    restart: always
-    ports:
-      - 5432:5432
+    image: postgres:19-alpine
+    container_name: hr-rentals-db
+    restart: unless-stopped
     environment:
-      POSTGRES_USER: root
-      POSTGRES_PASSWORD: mysecretpassword
-      POSTGRES_DB: local
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
+      POSTGRES_DB: ${DB_NAME:-hr-rentals-db}
+    ports:
+      - "5433:5432"
     volumes:
       - pgdata:/var/lib/postgresql
+
 volumes:
   pgdata:
