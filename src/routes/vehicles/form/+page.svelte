@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Button } from '#lib/components/ui/button/index.ts';
 	import { Card, CardContent } from '#lib/components/ui/card/index.ts';
 	import { Input } from '#lib/components/ui/input/index.ts';
 	import { Label } from '#lib/components/ui/label/index.ts';
@@ -39,6 +40,8 @@
 				<Label for="security_deposit">Security Deposit</Label>
 				<Input id="security_deposit" type="number" />
 			</div>
+
+			<Button type="submit">Add</Button>
 		</form>
 	</CardContent>
 </Card>
