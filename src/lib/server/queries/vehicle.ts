@@ -3,7 +3,8 @@ import { vehicles } from '../db/vehicles.schema';
 
 export const getVehicles = async () => {
 	return await db
-		.select({
+    .select({
+      id: vehicles.id,
 			brand: vehicles.brand,
 			model: vehicles.model,
 			year: vehicles.year,
