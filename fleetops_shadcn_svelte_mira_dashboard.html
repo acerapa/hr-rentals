@@ -1,0 +1,1215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FleetOps — Vehicle Rental Fleet Management (Mira)</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: IBM Plex Sans (body) & Source Sans 3 (headings) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Source+Sans+3:wght@500;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    /* User's exact layout.css design tokens (oklch) */
+    :root {
+      --background: oklch(1 0 0);
+      --foreground: oklch(0.145 0 0);
+      --card: oklch(1 0 0);
+      --card-foreground: oklch(0.145 0 0);
+      --popover: oklch(1 0 0);
+      --popover-foreground: oklch(0.145 0 0);
+      --primary: oklch(0.457 0.24 277.023);
+      --primary-foreground: oklch(0.962 0.018 272.314);
+      --secondary: oklch(0.967 0.001 286.375);
+      --secondary-foreground: oklch(0.21 0.006 285.885);
+      --muted: oklch(0.97 0 0);
+      --muted-foreground: oklch(0.556 0 0);
+      --accent: oklch(0.97 0 0);
+      --accent-foreground: oklch(0.205 0 0);
+      --destructive: oklch(0.577 0.245 27.325);
+      --border: oklch(0.922 0 0);
+      --input: oklch(0.922 0 0);
+      --ring: oklch(0.708 0 0);
+      --radius: 0.875rem;
+      --radius-sm: calc(var(--radius) * 0.6);
+      --radius-md: calc(var(--radius) * 0.8);
+      --radius-lg: var(--radius);
+      --radius-xl: calc(var(--radius) * 1.4);
+      --sidebar: oklch(0.985 0 0);
+      --sidebar-foreground: oklch(0.145 0 0);
+      --sidebar-primary: oklch(0.511 0.262 276.966);
+      --sidebar-primary-foreground: oklch(0.962 0.018 272.314);
+      --sidebar-accent: oklch(0.97 0 0);
+      --sidebar-accent-foreground: oklch(0.205 0 0);
+      --sidebar-border: oklch(0.922 0 0);
+      --sidebar-ring: oklch(0.708 0 0);
+    }
+
+    .dark {
+      --background: oklch(0.145 0 0);
+      --foreground: oklch(0.985 0 0);
+      --card: oklch(0.205 0 0);
+      --card-foreground: oklch(0.985 0 0);
+      --popover: oklch(0.205 0 0);
+      --popover-foreground: oklch(0.985 0 0);
+      --primary: oklch(0.398 0.195 277.366);
+      --primary-foreground: oklch(0.962 0.018 272.314);
+      --secondary: oklch(0.274 0.006 286.033);
+      --secondary-foreground: oklch(0.985 0 0);
+      --muted: oklch(0.269 0 0);
+      --muted-foreground: oklch(0.708 0 0);
+      --accent: oklch(0.269 0 0);
+      --accent-foreground: oklch(0.985 0 0);
+      --destructive: oklch(0.704 0.191 22.216);
+      --border: oklch(1 0 0 / 10%);
+      --input: oklch(1 0 0 / 15%);
+      --ring: oklch(0.556 0 0);
+      --sidebar: oklch(0.205 0 0);
+      --sidebar-foreground: oklch(0.985 0 0);
+      --sidebar-primary: oklch(0.585 0.233 277.117);
+      --sidebar-primary-foreground: oklch(0.962 0.018 272.314);
+      --sidebar-accent: oklch(0.269 0 0);
+      --sidebar-accent-foreground: oklch(0.985 0 0);
+      --sidebar-border: oklch(1 0 0 / 10%);
+      --sidebar-ring: oklch(0.556 0 0);
+    }
+
+    * {
+      border-color: var(--border);
+    }
+
+    html {
+      font-family: 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif;
+    }
+
+    h1, h2, h3, .font-heading {
+      font-family: 'Source Sans 3', 'IBM Plex Sans', ui-sans-serif, sans-serif;
+    }
+
+    body {
+      background-color: var(--background);
+      color: var(--foreground);
+      font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    }
+
+    /* Utility bindings to CSS variables */
+    .bg-background { background-color: var(--background); }
+    .bg-card { background-color: var(--card); }
+    .bg-muted { background-color: var(--muted); }
+    .bg-accent { background-color: var(--accent); }
+    .bg-secondary { background-color: var(--secondary); }
+    .bg-primary { background-color: var(--primary); }
+    .bg-destructive { background-color: var(--destructive); }
+    .bg-sidebar { background-color: var(--sidebar); }
+    .bg-sidebar-accent { background-color: var(--sidebar-accent); }
+    .bg-sidebar-primary { background-color: var(--sidebar-primary); }
+
+    .text-foreground { color: var(--foreground); }
+    .text-card-foreground { color: var(--card-foreground); }
+    .text-muted-foreground { color: var(--muted-foreground); }
+    .text-primary { color: var(--primary); }
+    .text-primary-foreground { color: var(--primary-foreground); }
+    .text-secondary-foreground { color: var(--secondary-foreground); }
+    .text-destructive { color: var(--destructive); }
+    .text-sidebar-foreground { color: var(--sidebar-foreground); }
+    .text-sidebar-accent-foreground { color: var(--sidebar-accent-foreground); }
+
+    .border-default { border-color: var(--border); }
+    .border-input { border-color: var(--input); }
+    .border-sidebar { border-color: var(--sidebar-border); }
+    .border-primary { border-color: var(--primary); }
+
+    .rounded-token-sm { border-radius: var(--radius-sm); }
+    .rounded-token-md { border-radius: var(--radius-md); }
+    .rounded-token-lg { border-radius: var(--radius-lg); }
+    .rounded-token-xl { border-radius: var(--radius-xl); }
+
+    /* Mira compact focus ring */
+    .mira-focus:focus {
+      outline: none;
+      box-shadow: 0 0 0 2px var(--background), 0 0 0 4px var(--ring);
+    }
+
+    /* Hide scrollbar on filter pills */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Subtle hover row */
+    .mira-row:hover {
+      background-color: var(--muted);
+    }
+
+    /* Drawer animation */
+    #detailDrawer {
+      transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    #sidebar {
+      transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    /* KPI Active highlight */
+    .kpi-active {
+      border-color: var(--primary) !important;
+      box-shadow: 0 0 0 1px var(--primary);
+    }
+  </style>
+</head>
+<body class="bg-background text-foreground antialiased overflow-x-hidden">
+
+  <div class="flex min-h-screen w-full relative">
+
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="sidebarBackdrop" class="fixed inset-0 z-30 bg-black/40 backdrop-blur-[1px] hidden lg:hidden"></div>
+
+    <!-- 1. Collapsible Left Navigation Rail (Mira compact width: 224px) -->
+    <aside id="sidebar" class="fixed inset-y-0 left-0 z-40 w-[224px] bg-sidebar border-r border-sidebar flex flex-col -translate-x-full lg:translate-x-0">
+      <!-- Brand Header -->
+      <div class="h-12 px-3.5 flex items-center justify-between border-b border-sidebar shrink-0">
+        <div class="flex items-center gap-2">
+          <div class="w-6 h-6 rounded-token-sm bg-sidebar-primary text-[var(--sidebar-primary-foreground)] flex items-center justify-center shadow-sm">
+            <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 18.75a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h6m-9 0H3.375a1.125 1.125 0 01-1.125-1.125V14.25m17.25 4.5a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h1.125c.621 0 1.129-.504 1.09-1.124a17.902 17.902 0 00-3.213-9.193 2.056 2.056 0 00-1.58-.86H14.25" />
+            </svg>
+          </div>
+          <span class="font-heading font-bold text-sm tracking-tight text-sidebar-foreground">FleetOps</span>
+          <span class="text-[10px] font-medium px-1.5 py-0.5 rounded bg-muted text-muted-foreground leading-none">Mira</span>
+        </div>
+        <button id="closeSidebarBtn" class="lg:hidden p-1 rounded-token-sm text-muted-foreground hover:text-foreground hover:bg-sidebar-accent" aria-label="Close sidebar">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Nav Items -->
+      <nav class="flex-1 px-2 py-2.5 space-y-0.5 overflow-y-auto" aria-label="Sidebar Navigation">
+        <p class="px-2 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Operations</p>
+
+        <button data-nav="fleet" class="nav-btn w-full h-8 px-2.5 flex items-center gap-2 rounded-token-sm text-xs font-medium bg-sidebar-accent text-sidebar-accent-foreground transition-colors">
+          <svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 18.75a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h6m-9 0H3.375a1.125 1.125 0 01-1.125-1.125V14.25m17.25 4.5a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h1.125c.621 0 1.129-.504 1.09-1.124a17.902 17.902 0 00-3.213-9.193 2.056 2.056 0 00-1.58-.86H14.25" />
+          </svg>
+          <span>Fleet</span>
+          <span id="navFleetBadge" class="ml-auto tabular-nums text-[10px] font-semibold px-1.5 py-0.5 rounded bg-background border border-default text-foreground leading-none">8</span>
+        </button>
+
+        <button data-nav="bookings" class="nav-btn w-full h-8 px-2.5 flex items-center gap-2 rounded-token-sm text-xs font-medium text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground transition-colors">
+          <svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5" />
+          </svg>
+          <span>Bookings</span>
+        </button>
+
+        <button data-nav="customers" class="nav-btn w-full h-8 px-2.5 flex items-center gap-2 rounded-token-sm text-xs font-medium text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground transition-colors">
+          <svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0z" />
+          </svg>
+          <span>Customers</span>
+        </button>
+
+        <button data-nav="maintenance" class="nav-btn w-full h-8 px-2.5 flex items-center gap-2 rounded-token-sm text-xs font-medium text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground transition-colors">
+          <svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11.42 15.17L17.25 21A2.652 2.652 0 0021 17.25l-5.877-5.877M11.42 15.17l2.496-3.03c.317-.384.74-.626 1.208-.766M11.42 15.17l-4.655 5.653a2.548 2.548 0 11-3.586-3.586l6.837-5.63" />
+          </svg>
+          <span>Maintenance</span>
+        </button>
+
+        <div class="pt-3 mt-2 border-t border-sidebar">
+          <p class="px-2 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">System</p>
+          <button data-nav="settings" class="nav-btn w-full h-8 px-2.5 flex items-center gap-2 rounded-token-sm text-xs font-medium text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground transition-colors">
+            <svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.324.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 011.37.49l1.296 2.247a1.125 1.125 0 01-.26 1.431l-1.003.827c-.293.24-.438.613-.431.992a6.759 6.759 0 010 .255c-.007.378.138.75.43.99l1.005.828c.424.35.534.954.26 1.43l-1.298 2.247a1.125 1.125 0 01-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.57 6.57 0 01-.22.128c-.331.183-.581.495-.644.869l-.213 1.28c-.09.543-.56.941-1.11.941h-2.594c-.55 0-1.02-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 01-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 01-1.369-.49l-1.297-2.247a1.125 1.125 0 01.26-1.431l1.004-.827c.292-.24.437-.613.43-.992a6.932 6.932 0 010-.255c.007-.378-.138-.75-.43-.99l-1.004-.828a1.125 1.125 0 01-.26-1.43l1.297-2.247a1.125 1.125 0 011.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.087.22-.128.332-.183.582-.495.644-.869l.214-1.281z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
+            <span>Settings</span>
+          </button>
+        </div>
+      </nav>
+
+      <!-- Sidebar Footer: Theme Toggle + Operator -->
+      <div class="p-2 border-t border-sidebar space-y-1.5">
+        <button id="themeToggleSidebar" class="w-full h-8 px-2.5 flex items-center justify-between rounded-token-sm border border-default bg-background text-xs font-medium text-foreground hover:bg-accent transition-colors">
+          <span class="flex items-center gap-2">
+            <svg class="w-3.5 h-3.5 theme-icon-sun hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2.25m6.364.386l-1.591 1.591M21 12h-2.25m-.386 6.364l-1.591-1.591M12 18.75V21m-4.773-4.227l-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z" />
+            </svg>
+            <svg class="w-3.5 h-3.5 theme-icon-moon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21.752 15.002A9.718 9.718 0 0118 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 003 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 009.002-5.998z" />
+            </svg>
+            <span id="themeLabel">Dark mode</span>
+          </span>
+          <span class="text-[10px] text-muted-foreground font-mono">⌘D</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Column -->
+    <div class="flex-1 flex flex-col min-w-0 lg:pl-[224px]">
+
+      <!-- 2. Sticky Top Header (Mira compact h-12) -->
+      <header class="sticky top-0 z-20 h-12 bg-background/90 backdrop-blur-md border-b border-default px-3 sm:px-5 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2 flex-1 max-w-md">
+          <button id="openSidebarBtn" class="lg:hidden h-8 w-8 flex items-center justify-center rounded-token-sm border border-default text-muted-foreground hover:text-foreground hover:bg-accent" aria-label="Open menu">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
+            </svg>
+          </button>
+
+          <!-- Compact Global Search -->
+          <div class="relative flex-1">
+            <svg class="w-3.5 h-3.5 text-muted-foreground absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+            </svg>
+            <input
+              id="globalSearch"
+              type="text"
+              placeholder="Search plate, make, model, VIN..."
+              class="mira-focus w-full h-8 pl-8 pr-7 text-xs bg-background border border-input rounded-token-sm placeholder:text-muted-foreground text-foreground transition-shadow"
+            />
+            <button id="clearSearchBtn" class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground" aria-label="Clear search">
+              <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <!-- Mobile Quick Theme Toggle -->
+          <button id="themeToggleHeader" class="lg:hidden h-8 w-8 flex items-center justify-center rounded-token-sm border border-default bg-background text-foreground hover:bg-accent" aria-label="Toggle theme">
+            <svg class="w-3.5 h-3.5 theme-icon-sun hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2.25m6.364.386l-1.591 1.591M21 12h-2.25m-.386 6.364l-1.591-1.591M12 18.75V21m-4.773-4.227l-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z" />
+            </svg>
+            <svg class="w-3.5 h-3.5 theme-icon-moon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21.752 15.002A9.718 9.718 0 0118 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 003 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 009.002-5.998z" />
+            </svg>
+          </button>
+
+          <!-- Primary CTA -->
+          <button id="addVehicleBtn" class="h-8 px-3 inline-flex items-center gap-1.5 rounded-token-sm bg-primary text-primary-foreground text-xs font-medium hover:opacity-90 active:opacity-95 shadow-xs transition-opacity">
+            <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+            </svg>
+            <span class="hidden sm:inline">Add Vehicle</span>
+            <span class="sm:hidden">Add</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Main Workspace -->
+      <main class="flex-1 px-3 sm:px-5 py-4 max-w-7xl w-full mx-auto">
+
+        <!-- FLEET VIEW -->
+        <section id="view-fleet" class="space-y-4">
+          <!-- Page Header -->
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+            <div>
+              <h1 class="font-heading text-lg font-semibold tracking-tight text-foreground">Fleet Management</h1>
+              <p class="text-xs text-muted-foreground">High-density operational view for vehicle status, daily rates, and dispatch readiness.</p>
+            </div>
+            <div class="text-[11px] text-muted-foreground flex items-center gap-1.5">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+              <span class="tabular-nums" id="headerSummary">8 units synced</span>
+            </div>
+          </div>
+
+          <!-- 3. KPI Summary Strip (4 compact clickable Mira cards) -->
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+            <button data-kpi="All" class="kpi-card kpi-active text-left bg-card p-3 rounded-token-md border border-default transition-all hover:bg-accent/50">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-medium text-muted-foreground">Total Fleet</span>
+                <span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+              </div>
+              <p id="kpiTotal" class="font-heading text-xl font-bold tabular-nums text-card-foreground mt-1">8</p>
+            </button>
+
+            <button data-kpi="Available" class="kpi-card text-left bg-card p-3 rounded-token-md border border-default transition-all hover:bg-accent/50">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-medium text-muted-foreground">Available</span>
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+              </div>
+              <p id="kpiAvailable" class="font-heading text-xl font-bold tabular-nums text-emerald-600 dark:text-emerald-400 mt-1">4</p>
+            </button>
+
+            <button data-kpi="Rented" class="kpi-card text-left bg-card p-3 rounded-token-md border border-default transition-all hover:bg-accent/50">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-medium text-muted-foreground">Rented</span>
+                <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+              </div>
+              <p id="kpiRented" class="font-heading text-xl font-bold tabular-nums text-amber-600 dark:text-amber-400 mt-1">2</p>
+            </button>
+
+            <button data-kpi="Maintenance" class="kpi-card text-left bg-card p-3 rounded-token-md border border-default transition-all hover:bg-accent/50">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-medium text-muted-foreground">In Maintenance</span>
+                <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
+              </div>
+              <p id="kpiMaintenance" class="font-heading text-xl font-bold tabular-nums text-rose-600 dark:text-rose-400 mt-1">2</p>
+            </button>
+          </div>
+
+          <!-- 4. Filter & View Toolbar -->
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-2.5 bg-card border border-default rounded-token-md p-2">
+            <!-- Status Pills with counts -->
+            <div class="flex items-center gap-1 overflow-x-auto no-scrollbar">
+              <button data-status="All" class="status-pill h-7 px-2.5 rounded-token-sm text-xs font-medium bg-primary text-primary-foreground shrink-0 inline-flex items-center gap-1.5">
+                All <span id="pillCountAll" class="tabular-nums text-[10px] opacity-80">8</span>
+              </button>
+              <button data-status="Available" class="status-pill h-7 px-2.5 rounded-token-sm text-xs font-medium text-muted-foreground hover:bg-accent hover:text-foreground shrink-0 inline-flex items-center gap-1.5">
+                Available <span id="pillCountAvailable" class="tabular-nums text-[10px] opacity-75">4</span>
+              </button>
+              <button data-status="Rented" class="status-pill h-7 px-2.5 rounded-token-sm text-xs font-medium text-muted-foreground hover:bg-accent hover:text-foreground shrink-0 inline-flex items-center gap-1.5">
+                Rented <span id="pillCountRented" class="tabular-nums text-[10px] opacity-75">2</span>
+              </button>
+              <button data-status="Maintenance" class="status-pill h-7 px-2.5 rounded-token-sm text-xs font-medium text-muted-foreground hover:bg-accent hover:text-foreground shrink-0 inline-flex items-center gap-1.5">
+                Maintenance <span id="pillCountMaintenance" class="tabular-nums text-[10px] opacity-75">2</span>
+              </button>
+            </div>
+
+            <!-- Right Controls -->
+            <div class="flex items-center justify-between md:justify-end gap-2">
+              <select id="categoryFilter" class="mira-focus h-7 pl-2.5 pr-7 rounded-token-sm border border-input bg-background text-xs font-medium text-foreground cursor-pointer">
+                <option value="All">All Categories</option>
+                <option value="Sedan">Sedan</option>
+                <option value="SUV">SUV</option>
+                <option value="Pickup">Pickup</option>
+                <option value="Van">Van</option>
+                <option value="Hatchback">Hatchback</option>
+              </select>
+
+              <!-- Segmented Table / Grid Toggle -->
+              <div class="inline-flex items-center p-0.5 rounded-token-sm bg-muted border border-default">
+                <button id="viewTableBtn" class="h-6 px-2 rounded-[calc(var(--radius-sm)-2px)] bg-background text-foreground shadow-xs inline-flex items-center gap-1 text-[11px] font-medium transition-all" title="Table view">
+                  <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
+                  </svg>
+                  <span class="hidden sm:inline">Table</span>
+                </button>
+                <button id="viewGridBtn" class="h-6 px-2 rounded-[calc(var(--radius-sm)-2px)] text-muted-foreground hover:text-foreground inline-flex items-center gap-1 text-[11px] font-medium transition-all" title="Card grid view">
+                  <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6zM13.5 6a2.25 2.25 0 012.25-2.25H18A2.25 2.25 0 0120.25 6v2.25A2.25 2.25 0 0118 10.5h-2.25a2.25 2.25 0 01-2.25-2.25V6zM3.75 15.75A2.25 2.25 0 016 13.5h2.25a2.25 2.25 0 012.25 2.25V18a2.25 2.25 0 01-2.25 2.25H6A2.25 2.25 0 013.75 18v-2.25zM13.5 15.75a2.25 2.25 0 012.25-2.25H18a2.25 2.25 0 012.25 2.25V18A2.25 2.25 0 0118 20.25h-2.25A2.25 2.25 0 0113.5 18v-2.25z" />
+                  </svg>
+                  <span class="hidden sm:inline">Grid</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 5. Table View (Default, high-density Mira style) -->
+          <div id="tableViewContainer" class="bg-card rounded-token-md border border-default overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="border-b border-default bg-muted/60 text-[11px] font-medium text-muted-foreground">
+                    <th class="h-8 pl-3.5 pr-2 font-medium">Vehicle</th>
+                    <th class="h-8 px-2 font-medium">Plate</th>
+                    <th class="h-8 px-2 font-medium">Category</th>
+                    <th class="h-8 px-2 font-medium hidden md:table-cell">Powertrain</th>
+                    <th class="h-8 px-2 font-medium">Status</th>
+                    <th class="h-8 px-2 font-medium text-right">Daily Rate</th>
+                    <th class="h-8 pl-2 pr-3.5 font-medium text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="vehicleTableBody" class="divide-y divide-[var(--border)] text-xs">
+                  <!-- Populated by JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Card Grid View -->
+          <div id="gridViewContainer" class="hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2.5">
+            <!-- Populated by JS -->
+          </div>
+
+          <!-- Empty State -->
+          <div id="emptyState" class="hidden bg-card rounded-token-md border border-default p-10 text-center">
+            <div class="w-10 h-10 rounded-token-md bg-muted text-muted-foreground flex items-center justify-center mx-auto mb-3">
+              <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+              </svg>
+            </div>
+            <h3 class="font-heading text-sm font-semibold text-foreground">No matching vehicles</h3>
+            <p class="text-xs text-muted-foreground mt-1">Adjust your search, status pill, or category filter.</p>
+            <button id="clearFiltersBtn" class="mt-4 h-8 px-3 rounded-token-sm bg-secondary text-secondary-foreground border border-default text-xs font-medium hover:bg-accent transition-colors">
+              Clear filters
+            </button>
+          </div>
+
+          <!-- Footer Count -->
+          <div class="flex items-center justify-between text-[11px] text-muted-foreground px-0.5">
+            <span id="resultsCount" class="tabular-nums">Showing 8 of 8 vehicles</span>
+            <span>Click any row or card to inspect details & update status</span>
+          </div>
+        </section>
+
+        <!-- Placeholder View for non-Fleet nav items -->
+        <section id="view-placeholder" class="hidden">
+          <div class="bg-card rounded-token-md border border-default p-12 text-center mt-2">
+            <h2 id="placeholderTitle" class="font-heading text-base font-semibold text-foreground">Module</h2>
+            <p id="placeholderDesc" class="text-xs text-muted-foreground mt-1.5 max-w-sm mx-auto">Ready to connect once your Fleet Management workflow is live.</p>
+            <button data-nav="fleet" class="nav-btn mt-5 h-8 px-3 rounded-token-sm bg-primary text-primary-foreground text-xs font-medium hover:opacity-90 transition-opacity">
+              Back to Fleet
+            </button>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- 6. Slide-Over Detail Drawer (Sheet style) -->
+  <div id="drawerOverlay" class="fixed inset-0 z-40 bg-black/40 backdrop-blur-[1px] hidden"></div>
+  <aside id="detailDrawer" class="fixed inset-y-0 right-0 z-50 w-full max-w-md bg-card border-l border-default shadow-2xl flex flex-col translate-x-full">
+    <!-- Sheet Header -->
+    <div class="px-4 py-3.5 border-b border-default flex items-start justify-between gap-3">
+      <div class="min-w-0">
+        <div class="flex items-center gap-2">
+          <h2 id="drawerTitle" class="font-heading text-base font-semibold text-card-foreground truncate">Toyota Vios 1.3 XLE</h2>
+          <span id="drawerStatusBadge"></span>
+        </div>
+        <p id="drawerSubtitle" class="text-[11px] text-muted-foreground font-mono tabular-nums mt-0.5">NGA-4821 • 2024 • Sedan</p>
+      </div>
+      <button id="closeDrawerBtn" class="h-7 w-7 flex items-center justify-center rounded-token-sm text-muted-foreground hover:text-foreground hover:bg-accent" aria-label="Close drawer">
+        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+
+    <!-- Live Status Switcher -->
+    <div class="px-4 py-2.5 bg-muted/40 border-b border-default flex items-center justify-between gap-2">
+      <span class="text-[11px] font-medium text-muted-foreground">Status:</span>
+      <div class="inline-flex items-center gap-1" id="drawerStatusButtons">
+        <button data-set-status="Available" class="h-7 px-2.5 rounded-token-sm text-[11px] font-medium border border-default bg-background text-foreground hover:bg-accent transition-colors">Available</button>
+        <button data-set-status="Rented" class="h-7 px-2.5 rounded-token-sm text-[11px] font-medium border border-default bg-background text-foreground hover:bg-accent transition-colors">Rented</button>
+        <button data-set-status="Maintenance" class="h-7 px-2.5 rounded-token-sm text-[11px] font-medium border border-default bg-background text-foreground hover:bg-accent transition-colors">Maintenance</button>
+      </div>
+    </div>
+
+    <!-- Sheet Tabs -->
+    <div class="px-4 border-b border-default flex gap-4">
+      <button data-tab="overview" class="drawer-tab py-2.5 text-xs font-medium border-b-2 border-primary text-foreground">Overview</button>
+      <button data-tab="history" class="drawer-tab py-2.5 text-xs font-medium border-b-2 border-transparent text-muted-foreground hover:text-foreground">Rental History</button>
+      <button data-tab="maintenance" class="drawer-tab py-2.5 text-xs font-medium border-b-2 border-transparent text-muted-foreground hover:text-foreground">Maintenance & Docs</button>
+    </div>
+
+    <!-- Sheet Body -->
+    <div class="flex-1 overflow-y-auto p-4 space-y-4">
+      <!-- Overview Tab -->
+      <div id="tab-overview" class="drawer-tab-panel space-y-4">
+        <div id="drawerVehicleHero" class="h-28 rounded-token-md bg-muted/60 border border-default flex flex-col items-center justify-center gap-1.5"></div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <div class="p-2.5 rounded-token-sm border border-default bg-background">
+            <p class="text-[10px] uppercase tracking-wider text-muted-foreground">Daily Rate</p>
+            <p id="specRate" class="text-sm font-semibold tabular-nums text-foreground mt-0.5">₱2,200</p>
+          </div>
+          <div class="p-2.5 rounded-token-sm border border-default bg-background">
+            <p class="text-[10px] uppercase tracking-wider text-muted-foreground">Odometer</p>
+            <p id="specOdometer" class="text-sm font-semibold tabular-nums text-foreground mt-0.5">14,200 km</p>
+          </div>
+          <div class="p-2.5 rounded-token-sm border border-default bg-background">
+            <p class="text-[10px] uppercase tracking-wider text-muted-foreground">Transmission</p>
+            <p id="specTransmission" class="text-xs font-medium text-foreground mt-0.5">Automatic</p>
+          </div>
+          <div class="p-2.5 rounded-token-sm border border-default bg-background">
+            <p class="text-[10px] uppercase tracking-wider text-muted-foreground">Fuel Type</p>
+            <p id="specFuel" class="text-xs font-medium text-foreground mt-0.5">Gasoline</p>
+          </div>
+          <div class="col-span-2 p-2.5 rounded-token-sm border border-default bg-background">
+            <p class="text-[10px] uppercase tracking-wider text-muted-foreground">VIN / Chassis No.</p>
+            <p id="specVin" class="text-xs font-mono font-medium tabular-nums text-foreground mt-0.5">MR053HY9301234567</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Rental History Tab -->
+      <div id="tab-history" class="drawer-tab-panel hidden space-y-2">
+        <div class="p-3 rounded-token-sm border border-default bg-background">
+          <div class="flex items-center justify-between">
+            <p class="text-xs font-semibold text-foreground">Juan Dela Cruz</p>
+            <span class="text-[10px] font-medium px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-700 dark:text-emerald-400">Completed</span>
+          </div>
+          <p class="text-[11px] text-muted-foreground mt-1">Dec 12 – Dec 15, 2026 • 3 days</p>
+          <p class="text-xs font-semibold tabular-nums text-foreground mt-1.5">Total: <span id="histTotal1">₱6,600</span></p>
+        </div>
+        <div class="p-3 rounded-token-sm border border-default bg-background">
+          <div class="flex items-center justify-between">
+            <p class="text-xs font-semibold text-foreground">Maria Santos</p>
+            <span class="text-[10px] font-medium px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-700 dark:text-emerald-400">Completed</span>
+          </div>
+          <p class="text-[11px] text-muted-foreground mt-1">Nov 28 – Dec 02, 2026 • 4 days</p>
+          <p class="text-xs font-semibold tabular-nums text-foreground mt-1.5">Total: <span id="histTotal2">₱8,800</span></p>
+        </div>
+        <div class="p-3 rounded-token-sm border border-default bg-background">
+          <div class="flex items-center justify-between">
+            <p class="text-xs font-semibold text-foreground">Carlo Reyes</p>
+            <span class="text-[10px] font-medium px-1.5 py-0.5 rounded bg-muted text-muted-foreground">Archived</span>
+          </div>
+          <p class="text-[11px] text-muted-foreground mt-1">Nov 10 – Nov 11, 2026 • 1 day</p>
+          <p class="text-xs font-semibold tabular-nums text-foreground mt-1.5">Total: <span id="histTotal3">₱2,200</span></p>
+        </div>
+      </div>
+
+      <!-- Maintenance & Docs Tab -->
+      <div id="tab-maintenance" class="drawer-tab-panel hidden space-y-2.5">
+        <div class="p-3 rounded-token-sm border border-default bg-background flex items-center justify-between">
+          <div>
+            <p class="text-xs font-medium text-foreground">LTO OR/CR Registration</p>
+            <p class="text-[11px] text-muted-foreground tabular-nums">Expires Mar 2027</p>
+          </div>
+          <span class="text-[10px] font-medium px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-700 dark:text-emerald-400">Active</span>
+        </div>
+        <div class="p-3 rounded-token-sm border border-default bg-background flex items-center justify-between">
+          <div>
+            <p class="text-xs font-medium text-foreground">Comprehensive Insurance</p>
+            <p class="text-[11px] text-muted-foreground tabular-nums">Expires Aug 2027</p>
+          </div>
+          <span class="text-[10px] font-medium px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-700 dark:text-emerald-400">Valid</span>
+        </div>
+        <div class="p-3 rounded-token-sm border border-default bg-background flex items-center justify-between">
+          <div>
+            <p class="text-xs font-medium text-foreground">Last Preventive Maintenance</p>
+            <p class="text-[11px] text-muted-foreground">Oil, filter & brake check • Oct 2026</p>
+          </div>
+          <span class="text-[10px] font-medium px-1.5 py-0.5 rounded bg-muted text-muted-foreground">Logged</span>
+        </div>
+        <div class="p-3 rounded-token-sm bg-muted/50 border border-default">
+          <p class="text-[11px] font-semibold text-foreground mb-1">Operator Notes</p>
+          <p id="drawerNotes" class="text-[11px] text-muted-foreground leading-relaxed">Clean interior, spare tire verified.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sheet Footer -->
+    <div class="px-4 py-3 border-t border-default bg-muted/30 flex items-center justify-between gap-2">
+      <button id="drawerDeleteBtn" class="h-8 px-3 rounded-token-sm text-xs font-medium text-destructive hover:bg-destructive/10 transition-colors">
+        Delete Vehicle
+      </button>
+      <button id="drawerEditBtn" class="h-8 px-3.5 rounded-token-sm bg-primary text-primary-foreground text-xs font-medium hover:opacity-90 transition-opacity">
+        Edit Vehicle
+      </button>
+    </div>
+  </aside>
+
+  <!-- 7. Add / Edit Vehicle Modal (Dialog style) -->
+  <div id="vehicleModal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4">
+    <div id="vehicleModalBackdrop" class="fixed inset-0 bg-black/50 backdrop-blur-[1px]"></div>
+    <div class="relative z-10 w-full max-w-md bg-card border border-default rounded-token-lg shadow-2xl overflow-hidden">
+      <div class="px-4 py-3 border-b border-default flex items-center justify-between">
+        <h3 id="modalTitle" class="font-heading text-sm font-semibold text-card-foreground">Add Vehicle</h3>
+        <button id="closeModalBtn" class="h-7 w-7 flex items-center justify-center rounded-token-sm text-muted-foreground hover:text-foreground hover:bg-accent">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <form id="vehicleForm" class="p-4 space-y-3 max-h-[78vh] overflow-y-auto">
+        <input type="hidden" id="fieldId" />
+
+        <div>
+          <label class="block text-[11px] font-medium text-foreground mb-1">Make & Model *</label>
+          <input id="fieldModelName" required type="text" placeholder="e.g. Toyota Vios 1.3 XLE" class="mira-focus w-full h-8 px-2.5 text-xs bg-background border border-input rounded-token-sm" />
+        </div>
+
+        <div class="grid grid-cols-3 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-medium text-foreground mb-1">Year *</label>
+            <input id="fieldYear" required type="number" min="2000" max="2030" placeholder="2025" class="mira-focus w-full h-8 px-2.5 text-xs tabular-nums bg-background border border-input rounded-token-sm" />
+          </div>
+          <div class="col-span-2">
+            <label class="block text-[11px] font-medium text-foreground mb-1">Plate Number *</label>
+            <input id="fieldPlate" required type="text" placeholder="e.g. NGA-4821" class="mira-focus w-full h-8 px-2.5 text-xs font-mono uppercase tabular-nums bg-background border border-input rounded-token-sm" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-medium text-foreground mb-1">Category *</label>
+            <select id="fieldCategory" class="mira-focus w-full h-8 px-2 text-xs bg-background border border-input rounded-token-sm">
+              <option value="Sedan">Sedan</option>
+              <option value="SUV">SUV</option>
+              <option value="Pickup">Pickup</option>
+              <option value="Van">Van</option>
+              <option value="Hatchback">Hatchback</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-medium text-foreground mb-1">Status *</label>
+            <select id="fieldStatus" class="mira-focus w-full h-8 px-2 text-xs bg-background border border-input rounded-token-sm">
+              <option value="Available">Available</option>
+              <option value="Rented">Rented</option>
+              <option value="Maintenance">Maintenance</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-medium text-foreground mb-1">Transmission</label>
+            <select id="fieldTransmission" class="mira-focus w-full h-8 px-2 text-xs bg-background border border-input rounded-token-sm">
+              <option value="Automatic">Automatic</option>
+              <option value="Manual">Manual</option>
+              <option value="CVT">CVT</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-medium text-foreground mb-1">Fuel Type</label>
+            <select id="fieldFuel" class="mira-focus w-full h-8 px-2 text-xs bg-background border border-input rounded-token-sm">
+              <option value="Gasoline">Gasoline</option>
+              <option value="Diesel">Diesel</option>
+              <option value="Hybrid">Hybrid</option>
+              <option value="Electric">Electric</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-medium text-foreground mb-1">Daily Rate (₱) *</label>
+            <input id="fieldRate" required type="number" min="1" placeholder="2200" class="mira-focus w-full h-8 px-2.5 text-xs tabular-nums bg-background border border-input rounded-token-sm" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-medium text-foreground mb-1">Odometer (km)</label>
+            <input id="fieldOdometer" type="number" min="0" placeholder="14200" class="mira-focus w-full h-8 px-2.5 text-xs tabular-nums bg-background border border-input rounded-token-sm" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-medium text-foreground mb-1">VIN / Chassis Number</label>
+          <input id="fieldVin" type="text" placeholder="e.g. MR053HY9301234567" class="mira-focus w-full h-8 px-2.5 text-xs font-mono uppercase tabular-nums bg-background border border-input rounded-token-sm" />
+        </div>
+
+        <div class="pt-3 border-t border-default flex items-center justify-end gap-2">
+          <button type="button" id="cancelModalBtn" class="h-8 px-3 rounded-token-sm border border-default bg-background text-xs font-medium text-foreground hover:bg-accent transition-colors">Cancel</button>
+          <button type="submit" class="h-8 px-3.5 rounded-token-sm bg-primary text-primary-foreground text-xs font-medium hover:opacity-90 transition-opacity">Save Vehicle</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 8. Delete Confirmation Modal -->
+  <div id="deleteModal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4">
+    <div id="deleteModalBackdrop" class="fixed inset-0 bg-black/50 backdrop-blur-[1px]"></div>
+    <div class="relative z-10 w-full max-w-sm bg-card border border-default rounded-token-lg shadow-2xl p-5">
+      <h3 class="font-heading text-sm font-semibold text-card-foreground">Remove vehicle from fleet?</h3>
+      <p id="deleteModalText" class="text-xs text-muted-foreground mt-1.5 leading-relaxed">This action cannot be undone and will remove the vehicle from your active inventory.</p>
+      <div class="mt-4 flex items-center justify-end gap-2">
+        <button id="cancelDeleteBtn" class="h-8 px-3 rounded-token-sm border border-default bg-background text-xs font-medium text-foreground hover:bg-accent transition-colors">Cancel</button>
+        <button id="confirmDeleteBtn" class="h-8 px-3 rounded-token-sm bg-destructive text-white text-xs font-medium hover:opacity-90 transition-opacity">Remove</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 9. Toast Notification -->
+  <div id="toast" class="fixed bottom-4 right-4 z-50 hidden px-3 py-2 rounded-token-sm bg-foreground text-background text-xs font-medium shadow-lg flex items-center gap-2">
+    <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+    <span id="toastMessage">Saved</span>
+  </div>
+
+  <script>
+    // Seed 8 Philippine-style fleet vehicles with ₱ daily rates
+    let vehicles = [
+      { id: 'v-1', name: 'Toyota Vios 1.3 XLE', year: 2024, plate: 'NGA-4821', category: 'Sedan', transmission: 'CVT', fuel: 'Gasoline', status: 'Available', rate: 2200, odometer: 14200, vin: 'MR053HY9301234567', color: '#3b82f6', notes: 'Clean interior, spare tire & jack verified. Ready for self-drive.' },
+      { id: 'v-2', name: 'Toyota Hilux 4x4 Conquest', year: 2023, plate: 'KAF-9104', category: 'Pickup', transmission: 'Automatic', fuel: 'Diesel', status: 'Rented', rate: 4500, odometer: 28450, vin: 'MROFR22G701984321', color: '#0f172a', notes: 'On corporate site dispatch. Scheduled return on Friday.' },
+      { id: 'v-3', name: 'Toyota Innova Zenix', year: 2025, plate: 'ZBX-2044', category: 'SUV', transmission: 'CVT', fuel: 'Hybrid', status: 'Available', rate: 3800, odometer: 6150, vin: 'MMBGWKR10RH004521', color: '#6366f1', notes: 'Captain seats, ideal for executive airport transfers.' },
+      { id: 'v-4', name: 'Mitsubishi Xpander GLS', year: 2024, plate: 'CBH-7312', category: 'SUV', transmission: 'Automatic', fuel: 'Gasoline', status: 'Available', rate: 2800, odometer: 12900, vin: 'MK2LRNC1WRN007312', color: '#64748b', notes: '7-seater MPV with dashcam and RFID installed.' },
+      { id: 'v-5', name: 'Nissan Urvan NV350', year: 2022, plate: 'VAN-3390', category: 'Van', transmission: 'Manual', fuel: 'Diesel', status: 'Maintenance', rate: 5200, odometer: 64300, vin: 'JN1UC4E26Z0003390', color: '#94a3b8', notes: '60k PMS and rear brake pad replacement ongoing.' },
+      { id: 'v-6', name: 'Honda City RS Hatchback', year: 2025, plate: 'HND-5582', category: 'Hatchback', transmission: 'CVT', fuel: 'Gasoline', status: 'Available', rate: 2400, odometer: 3400, vin: 'MRHGN2680SP005582', color: '#ef4444', notes: 'Popular compact city car with Apple CarPlay.' },
+      { id: 'v-7', name: 'Ford Ranger Wildtrak', year: 2024, plate: 'FRD-8821', category: 'Pickup', transmission: 'Automatic', fuel: 'Diesel', status: 'Rented', rate: 4800, odometer: 19650, vin: 'MNCLMFF80RW008821', color: '#f59e0b', notes: 'Roller shutter cover installed. Out for provincial trip.' },
+      { id: 'v-8', name: 'Hyundai Staria 11-Seater', year: 2024, plate: 'HYN-1140', category: 'Van', transmission: 'Automatic', fuel: 'Diesel', status: 'Maintenance', rate: 6000, odometer: 11200, vin: 'KMJWA37KBP001140', color: '#475569', notes: 'Front tire alignment and wiper blade swap scheduled.' }
+    ];
+
+    const state = {
+      search: '',
+      statusFilter: 'All',
+      categoryFilter: 'All',
+      viewMode: 'table',
+      selectedVehicleId: null,
+      deleteTargetId: null,
+      activeNav: 'fleet'
+    };
+
+    function formatPHP(val) {
+      return '₱' + Number(val).toLocaleString('en-PH');
+    }
+
+    function getStatusBadge(status) {
+      if (status === 'Available') {
+        return `<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 ring-1 ring-inset ring-emerald-500/20"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>Available</span>`;
+      }
+      if (status === 'Rented') {
+        return `<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-amber-500/10 text-amber-700 dark:text-amber-400 ring-1 ring-inset ring-amber-500/20"><span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>Rented</span>`;
+      }
+      return `<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-rose-500/10 text-rose-700 dark:text-rose-400 ring-1 ring-inset ring-rose-500/20"><span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>Maintenance</span>`;
+    }
+
+    function getVehicleIconSvg(category) {
+      if (category === 'Pickup') {
+        return `<svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M2 15h1.5m17 0H22M3.5 15l1.2-5h5.8l2 5m0-5h4.5l1.5 3.5h2.5v1.5M6.5 17a2 2 0 100-4 2 2 0 000 4zm11 0a2 2 0 100-4 2 2 0 000 4z"/></svg>`;
+      }
+      if (category === 'Van') {
+        return `<svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M3 14.5V8a2 2 0 012-2h10.5l4.5 5v3.5a1 1 0 01-1 1h-1m-12 0H4a1 1 0 01-1-1zm5 2.5a2 2 0 100-4 2 2 0 000 4zm9 0a2 2 0 100-4 2 2 0 000 4z"/></svg>`;
+      }
+      return `<svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M3 14.5h1.5m15 0H21m-1.5 0l-1.3-3.2a2 2 0 00-1.8-1.3H14l-1.6-2.4A2 2 0 0010.7 7H7.5a2 2 0 00-1.8 1.2L4.2 11.5 3 12.5v2m4 2.5a2 2 0 100-4 2 2 0 000 4zm10 0a2 2 0 100-4 2 2 0 000 4z"/></svg>`;
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toastMessage').textContent = msg;
+      toast.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => toast.classList.add('hidden'), 2400);
+    }
+
+    function toggleTheme() {
+      const isDark = document.documentElement.classList.toggle('dark');
+      document.querySelectorAll('.theme-icon-sun').forEach(el => el.classList.toggle('hidden', !isDark));
+      document.querySelectorAll('.theme-icon-moon').forEach(el => el.classList.toggle('hidden', isDark));
+      document.getElementById('themeLabel').textContent = isDark ? 'Light mode' : 'Dark mode';
+    }
+
+    function getFilteredVehicles() {
+      const q = state.search.trim().toLowerCase();
+      return vehicles.filter(v => {
+        const matchStatus = state.statusFilter === 'All' || v.status === state.statusFilter;
+        const matchCat = state.categoryFilter === 'All' || v.category === state.categoryFilter;
+        const matchQuery = !q ||
+          v.name.toLowerCase().includes(q) ||
+          v.plate.toLowerCase().includes(q) ||
+          v.category.toLowerCase().includes(q) ||
+          (v.vin && v.vin.toLowerCase().includes(q)) ||
+          String(v.year).includes(q);
+        return matchStatus && matchCat && matchQuery;
+      });
+    }
+
+    function updateKPIs() {
+      const total = vehicles.length;
+      const avail = vehicles.filter(v => v.status === 'Available').length;
+      const rented = vehicles.filter(v => v.status === 'Rented').length;
+      const maint = vehicles.filter(v => v.status === 'Maintenance').length;
+
+      document.getElementById('kpiTotal').textContent = total;
+      document.getElementById('kpiAvailable').textContent = avail;
+      document.getElementById('kpiRented').textContent = rented;
+      document.getElementById('kpiMaintenance').textContent = maint;
+      document.getElementById('navFleetBadge').textContent = total;
+      document.getElementById('headerSummary').textContent = `${total} units synced`;
+
+      document.getElementById('pillCountAll').textContent = total;
+      document.getElementById('pillCountAvailable').textContent = avail;
+      document.getElementById('pillCountRented').textContent = rented;
+      document.getElementById('pillCountMaintenance').textContent = maint;
+
+      document.querySelectorAll('.kpi-card').forEach(btn => {
+        btn.classList.toggle('kpi-active', btn.getAttribute('data-kpi') === state.statusFilter);
+      });
+
+      document.querySelectorAll('.status-pill').forEach(pill => {
+        const active = pill.getAttribute('data-status') === state.statusFilter;
+        pill.className = active
+          ? 'status-pill h-7 px-2.5 rounded-token-sm text-xs font-medium bg-primary text-primary-foreground shrink-0 inline-flex items-center gap-1.5'
+          : 'status-pill h-7 px-2.5 rounded-token-sm text-xs font-medium text-muted-foreground hover:bg-accent hover:text-foreground shrink-0 inline-flex items-center gap-1.5';
+      });
+    }
+
+    function render() {
+      updateKPIs();
+      const filtered = getFilteredVehicles();
+      const tableContainer = document.getElementById('tableViewContainer');
+      const gridContainer = document.getElementById('gridViewContainer');
+      const emptyState = document.getElementById('emptyState');
+
+      document.getElementById('resultsCount').textContent = `Showing ${filtered.length} of ${vehicles.length} vehicles`;
+
+      if (filtered.length === 0) {
+        tableContainer.classList.add('hidden');
+        gridContainer.classList.add('hidden');
+        emptyState.classList.remove('hidden');
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+      tableContainer.classList.toggle('hidden', state.viewMode !== 'table');
+      gridContainer.classList.toggle('hidden', state.viewMode !== 'grid');
+
+      // High-density Mira Table Rows
+      document.getElementById('vehicleTableBody').innerHTML = filtered.map(v => `
+        <tr onclick="openDrawer('${v.id}')" class="mira-row cursor-pointer transition-colors">
+          <td class="h-11 pl-3.5 pr-2">
+            <div class="flex items-center gap-2.5">
+              <span class="w-2 h-2 rounded-full shrink-0" style="background-color:${v.color || '#6366f1'}"></span>
+              <div class="min-w-0">
+                <p class="font-medium text-foreground truncate leading-tight">${v.name}</p>
+                <p class="text-[11px] text-muted-foreground tabular-nums leading-tight">${v.year} • ${Number(v.odometer).toLocaleString()} km</p>
+              </div>
+            </div>
+          </td>
+          <td class="h-11 px-2">
+            <span class="font-mono tabular-nums text-[11px] font-semibold px-1.5 py-0.5 rounded bg-muted text-foreground border border-default">${v.plate}</span>
+          </td>
+          <td class="h-11 px-2 text-muted-foreground font-medium">${v.category}</td>
+          <td class="h-11 px-2 text-muted-foreground hidden md:table-cell">${v.transmission} • ${v.fuel}</td>
+          <td class="h-11 px-2">${getStatusBadge(v.status)}</td>
+          <td class="h-11 px-2 text-right font-semibold tabular-nums text-foreground">${formatPHP(v.rate)}<span class="text-[10px] font-normal text-muted-foreground">/d</span></td>
+          <td class="h-11 pl-2 pr-3.5 text-right whitespace-nowrap" onclick="event.stopPropagation()">
+            <div class="inline-flex items-center gap-0.5">
+              <button onclick="openDrawer('${v.id}')" class="h-7 w-7 inline-flex items-center justify-center rounded-token-sm text-muted-foreground hover:text-foreground hover:bg-accent" title="View">
+                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+              </button>
+              <button onclick="openEditModal('${v.id}')" class="h-7 w-7 inline-flex items-center justify-center rounded-token-sm text-muted-foreground hover:text-primary hover:bg-accent" title="Edit">
+                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931z"/></svg>
+              </button>
+              <button onclick="openDeleteModal('${v.id}')" class="h-7 w-7 inline-flex items-center justify-center rounded-token-sm text-muted-foreground hover:text-destructive hover:bg-destructive/10" title="Delete">
+                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79"/></svg>
+              </button>
+            </div>
+          </td>
+        </tr>
+      `).join('');
+
+      // Compact Card Grid View
+      gridContainer.innerHTML = filtered.map(v => `
+        <div onclick="openDrawer('${v.id}')" class="bg-card rounded-token-md border border-default p-3 cursor-pointer hover:border-[var(--ring)] transition-colors flex flex-col justify-between">
+          <div>
+            <div class="flex items-start justify-between gap-2 mb-2.5">
+              <div class="w-8 h-8 rounded-token-sm bg-muted text-foreground flex items-center justify-center">
+                ${getVehicleIconSvg(v.category)}
+              </div>
+              ${getStatusBadge(v.status)}
+            </div>
+            <h3 class="font-heading text-sm font-semibold text-card-foreground truncate">${v.name}</h3>
+            <p class="text-[11px] text-muted-foreground mt-0.5">${v.year} • ${v.transmission} • ${v.fuel}</p>
+            <div class="flex items-center gap-1.5 mt-2">
+              <span class="font-mono tabular-nums text-[10px] font-semibold px-1.5 py-0.5 rounded bg-muted border border-default">${v.plate}</span>
+              <span class="text-[10px] font-medium px-1.5 py-0.5 rounded bg-secondary text-secondary-foreground">${v.category}</span>
+            </div>
+          </div>
+          <div class="mt-3 pt-2.5 border-t border-default flex items-center justify-between" onclick="event.stopPropagation()">
+            <span class="text-sm font-bold tabular-nums text-foreground">${formatPHP(v.rate)}<span class="text-[10px] font-normal text-muted-foreground">/day</span></span>
+            <div class="flex items-center gap-0.5">
+              <button onclick="openEditModal('${v.id}')" class="h-7 w-7 inline-flex items-center justify-center rounded-token-sm text-muted-foreground hover:text-primary hover:bg-accent" title="Edit">
+                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931z"/></svg>
+              </button>
+              <button onclick="openDeleteModal('${v.id}')" class="h-7 w-7 inline-flex items-center justify-center rounded-token-sm text-muted-foreground hover:text-destructive hover:bg-destructive/10" title="Delete">
+                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79"/></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function syncDrawerStatusButtons(currentStatus) {
+      document.querySelectorAll('#drawerStatusButtons [data-set-status]').forEach(btn => {
+        const s = btn.getAttribute('data-set-status');
+        if (s === currentStatus) {
+          btn.className = 'h-7 px-2.5 rounded-token-sm text-[11px] font-medium bg-primary text-primary-foreground border border-primary transition-colors';
+        } else {
+          btn.className = 'h-7 px-2.5 rounded-token-sm text-[11px] font-medium border border-default bg-background text-foreground hover:bg-accent transition-colors';
+        }
+      });
+    }
+
+    function openDrawer(id) {
+      const v = vehicles.find(item => item.id === id);
+      if (!v) return;
+      state.selectedVehicleId = id;
+
+      document.getElementById('drawerTitle').textContent = v.name;
+      document.getElementById('drawerSubtitle').textContent = `${v.plate} • ${v.year} • ${v.category}`;
+      document.getElementById('drawerStatusBadge').innerHTML = getStatusBadge(v.status);
+      syncDrawerStatusButtons(v.status);
+
+      document.getElementById('drawerVehicleHero').innerHTML = `
+        <div class="w-10 h-10 rounded-token-md bg-background border border-default text-primary flex items-center justify-center shadow-xs">
+          ${getVehicleIconSvg(v.category)}
+        </div>
+        <p class="text-[11px] font-medium text-muted-foreground">${v.category} • ${v.transmission} • ${v.fuel}</p>
+      `;
+
+      document.getElementById('specRate').textContent = formatPHP(v.rate);
+      document.getElementById('specOdometer').textContent = `${Number(v.odometer || 0).toLocaleString()} km`;
+      document.getElementById('specTransmission').textContent = v.transmission;
+      document.getElementById('specFuel').textContent = v.fuel;
+      document.getElementById('specVin').textContent = v.vin || 'N/A';
+      document.getElementById('drawerNotes').textContent = v.notes || 'No operator notes recorded.';
+
+      document.getElementById('histTotal1').textContent = formatPHP(v.rate * 3);
+      document.getElementById('histTotal2').textContent = formatPHP(v.rate * 4);
+      document.getElementById('histTotal3').textContent = formatPHP(v.rate * 1);
+
+      switchDrawerTab('overview');
+      document.getElementById('drawerOverlay').classList.remove('hidden');
+      requestAnimationFrame(() => document.getElementById('detailDrawer').classList.remove('translate-x-full'));
+    }
+
+    function closeDrawer() {
+      document.getElementById('detailDrawer').classList.add('translate-x-full');
+      setTimeout(() => document.getElementById('drawerOverlay').classList.add('hidden'), 200);
+    }
+
+    function switchDrawerTab(tab) {
+      document.querySelectorAll('.drawer-tab').forEach(btn => {
+        const active = btn.getAttribute('data-tab') === tab;
+        btn.className = active
+          ? 'drawer-tab py-2.5 text-xs font-medium border-b-2 border-primary text-foreground'
+          : 'drawer-tab py-2.5 text-xs font-medium border-b-2 border-transparent text-muted-foreground hover:text-foreground';
+      });
+      document.querySelectorAll('.drawer-tab-panel').forEach(panel => {
+        panel.classList.toggle('hidden', panel.id !== `tab-${tab}`);
+      });
+    }
+
+    function openAddModal() {
+      document.getElementById('modalTitle').textContent = 'Add Vehicle';
+      document.getElementById('vehicleForm').reset();
+      document.getElementById('fieldId').value = '';
+      document.getElementById('fieldYear').value = new Date().getFullYear();
+      document.getElementById('vehicleModal').classList.remove('hidden');
+    }
+
+    function openEditModal(id) {
+      const v = vehicles.find(item => item.id === id);
+      if (!v) return;
+      document.getElementById('modalTitle').textContent = 'Edit Vehicle';
+      document.getElementById('fieldId').value = v.id;
+      document.getElementById('fieldModelName').value = v.name;
+      document.getElementById('fieldYear').value = v.year;
+      document.getElementById('fieldPlate').value = v.plate;
+      document.getElementById('fieldCategory').value = v.category;
+      document.getElementById('fieldStatus').value = v.status;
+      document.getElementById('fieldTransmission').value = v.transmission;
+      document.getElementById('fieldFuel').value = v.fuel;
+      document.getElementById('fieldRate').value = v.rate;
+      document.getElementById('fieldOdometer').value = v.odometer || 0;
+      document.getElementById('fieldVin').value = v.vin || '';
+      document.getElementById('vehicleModal').classList.remove('hidden');
+    }
+
+    function closeVehicleModal() {
+      document.getElementById('vehicleModal').classList.add('hidden');
+    }
+
+    function openDeleteModal(id) {
+      const v = vehicles.find(item => item.id === id);
+      if (!v) return;
+      state.deleteTargetId = id;
+      document.getElementById('deleteModalText').textContent = `Remove "${v.name} (${v.plate})" from your active fleet? This cannot be undone.`;
+      document.getElementById('deleteModal').classList.remove('hidden');
+    }
+
+    function closeDeleteModal() {
+      document.getElementById('deleteModal').classList.add('hidden');
+      state.deleteTargetId = null;
+    }
+
+    function switchNav(key) {
+      state.activeNav = key;
+      document.querySelectorAll('nav .nav-btn').forEach(btn => {
+        const active = btn.getAttribute('data-nav') === key;
+        btn.className = active
+          ? 'nav-btn w-full h-8 px-2.5 flex items-center gap-2 rounded-token-sm text-xs font-medium bg-sidebar-accent text-sidebar-accent-foreground transition-colors'
+          : 'nav-btn w-full h-8 px-2.5 flex items-center gap-2 rounded-token-sm text-xs font-medium text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground transition-colors';
+      });
+      document.getElementById('view-fleet').classList.toggle('hidden', key !== 'fleet');
+      document.getElementById('view-placeholder').classList.toggle('hidden', key === 'fleet');
+      if (key !== 'fleet') {
+        const titles = { bookings: 'Bookings', customers: 'Customers', maintenance: 'Maintenance', settings: 'Settings' };
+        document.getElementById('placeholderTitle').textContent = titles[key] || 'Module';
+      }
+      document.getElementById('sidebar').classList.add('-translate-x-full');
+      document.getElementById('sidebarBackdrop').classList.add('hidden');
+    }
+
+    // Bind Events
+    document.addEventListener('DOMContentLoaded', () => {
+      render();
+
+      // Theme toggles + keyboard shortcut (Cmd/Ctrl + D)
+      document.getElementById('themeToggleSidebar').addEventListener('click', toggleTheme);
+      document.getElementById('themeToggleHeader').addEventListener('click', toggleTheme);
+      document.addEventListener('keydown', (e) => {
+        if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'd') {
+          e.preventDefault();
+          toggleTheme();
+        }
+      });
+
+      // Mobile sidebar
+      document.getElementById('openSidebarBtn').addEventListener('click', () => {
+        document.getElementById('sidebar').classList.remove('-translate-x-full');
+        document.getElementById('sidebarBackdrop').classList.remove('hidden');
+      });
+      const closeMobile = () => {
+        document.getElementById('sidebar').classList.add('-translate-x-full');
+        document.getElementById('sidebarBackdrop').classList.add('hidden');
+      };
+      document.getElementById('closeSidebarBtn').addEventListener('click', closeMobile);
+      document.getElementById('sidebarBackdrop').addEventListener('click', closeMobile);
+
+      // Navigation
+      document.querySelectorAll('[data-nav]').forEach(btn => {
+        btn.addEventListener('click', () => switchNav(btn.getAttribute('data-nav')));
+      });
+
+      // Search
+      const searchInput = document.getElementById('globalSearch');
+      const clearBtn = document.getElementById('clearSearchBtn');
+      searchInput.addEventListener('input', (e) => {
+        state.search = e.target.value;
+        clearBtn.classList.toggle('hidden', !state.search);
+        if (state.activeNav !== 'fleet') switchNav('fleet');
+        render();
+      });
+      clearBtn.addEventListener('click', () => {
+        state.search = '';
+        searchInput.value = '';
+        clearBtn.classList.add('hidden');
+        render();
+      });
+
+      // KPI & Status pill filters
+      document.querySelectorAll('.kpi-card').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.statusFilter = btn.getAttribute('data-kpi');
+          render();
+        });
+      });
+      document.querySelectorAll('.status-pill').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.statusFilter = btn.getAttribute('data-status');
+          render();
+        });
+      });
+
+      // Category filter
+      document.getElementById('categoryFilter').addEventListener('change', (e) => {
+        state.categoryFilter = e.target.value;
+        render();
+      });
+
+      // View mode toggle
+      const tableBtn = document.getElementById('viewTableBtn');
+      const gridBtn = document.getElementById('viewGridBtn');
+      tableBtn.addEventListener('click', () => {
+        state.viewMode = 'table';
+        tableBtn.className = 'h-6 px-2 rounded-[calc(var(--radius-sm)-2px)] bg-background text-foreground shadow-xs inline-flex items-center gap-1 text-[11px] font-medium transition-all';
+        gridBtn.className = 'h-6 px-2 rounded-[calc(var(--radius-sm)-2px)] text-muted-foreground hover:text-foreground inline-flex items-center gap-1 text-[11px] font-medium transition-all';
+        render();
+      });
+      gridBtn.addEventListener('click', () => {
+        state.viewMode = 'grid';
+        gridBtn.className = 'h-6 px-2 rounded-[calc(var(--radius-sm)-2px)] bg-background text-foreground shadow-xs inline-flex items-center gap-1 text-[11px] font-medium transition-all';
+        tableBtn.className = 'h-6 px-2 rounded-[calc(var(--radius-sm)-2px)] text-muted-foreground hover:text-foreground inline-flex items-center gap-1 text-[11px] font-medium transition-all';
+        render();
+      });
+
+      // Clear filters
+      document.getElementById('clearFiltersBtn').addEventListener('click', () => {
+        state.search = '';
+        state.statusFilter = 'All';
+        state.categoryFilter = 'All';
+        searchInput.value = '';
+        clearBtn.classList.add('hidden');
+        document.getElementById('categoryFilter').value = 'All';
+        render();
+      });
+
+      // Drawer controls
+      document.getElementById('closeDrawerBtn').addEventListener('click', closeDrawer);
+      document.getElementById('drawerOverlay').addEventListener('click', closeDrawer);
+      document.querySelectorAll('.drawer-tab').forEach(tab => {
+        tab.addEventListener('click', () => switchDrawerTab(tab.getAttribute('data-tab')));
+      });
+
+      // Live status switcher buttons in drawer
+      document.querySelectorAll('#drawerStatusButtons [data-set-status]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const v = vehicles.find(item => item.id === state.selectedVehicleId);
+          if (!v) return;
+          const next = btn.getAttribute('data-set-status');
+          v.status = next;
+          document.getElementById('drawerStatusBadge').innerHTML = getStatusBadge(next);
+          syncDrawerStatusButtons(next);
+          render();
+          showToast(`${v.name} marked as ${next}`);
+        });
+      });
+
+      document.getElementById('drawerEditBtn').addEventListener('click', () => {
+        if (!state.selectedVehicleId) return;
+        closeDrawer();
+        openEditModal(state.selectedVehicleId);
+      });
+      document.getElementById('drawerDeleteBtn').addEventListener('click', () => {
+        if (!state.selectedVehicleId) return;
+        openDeleteModal(state.selectedVehicleId);
+      });
+
+      // Add/Edit Modal
+      document.getElementById('addVehicleBtn').addEventListener('click', openAddModal);
+      document.getElementById('closeModalBtn').addEventListener('click', closeVehicleModal);
+      document.getElementById('cancelModalBtn').addEventListener('click', closeVehicleModal);
+      document.getElementById('vehicleModalBackdrop').addEventListener('click', closeVehicleModal);
+
+      document.getElementById('vehicleForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const id = document.getElementById('fieldId').value;
+        const payload = {
+          name: document.getElementById('fieldModelName').value.trim(),
+          year: Number(document.getElementById('fieldYear').value),
+          plate: document.getElementById('fieldPlate').value.trim().toUpperCase(),
+          category: document.getElementById('fieldCategory').value,
+          status: document.getElementById('fieldStatus').value,
+          transmission: document.getElementById('fieldTransmission').value,
+          fuel: document.getElementById('fieldFuel').value,
+          rate: Number(document.getElementById('fieldRate').value),
+          odometer: Number(document.getElementById('fieldOdometer').value) || 0,
+          vin: document.getElementById('fieldVin').value.trim().toUpperCase()
+        };
+
+        if (id) {
+          const idx = vehicles.findIndex(v => v.id === id);
+          if (idx > -1) {
+            vehicles[idx] = { ...vehicles[idx], ...payload };
+            showToast(`Updated ${payload.name}`);
+          }
+        } else {
+          vehicles.unshift({
+            id: 'v-' + Date.now(),
+            color: '#6366f1',
+            notes: 'Newly added vehicle. Verify LTO OR/CR and insurance before dispatch.',
+            ...payload
+          });
+          showToast(`Added ${payload.name} to fleet`);
+        }
+
+        closeVehicleModal();
+        if (state.activeNav !== 'fleet') switchNav('fleet');
+        render();
+      });
+
+      // Delete Modal
+      document.getElementById('cancelDeleteBtn').addEventListener('click', closeDeleteModal);
+      document.getElementById('deleteModalBackdrop').addEventListener('click', closeDeleteModal);
+      document.getElementById('confirmDeleteBtn').addEventListener('click', () => {
+        if (!state.deleteTargetId) return;
+        const removed = vehicles.find(v => v.id === state.deleteTargetId);
+        vehicles = vehicles.filter(v => v.id !== state.deleteTargetId);
+        if (state.selectedVehicleId === state.deleteTargetId) {
+          closeDrawer();
+          state.selectedVehicleId = null;
+        }
+        closeDeleteModal();
+        render();
+        showToast(removed ? `Removed ${removed.name}` : 'Vehicle removed');
+      });
+    });
+  </script>
+</body>
+</html>

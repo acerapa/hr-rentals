@@ -1,6 +1,7 @@
 import { VehicleStatus } from '#lib/const/enum.js';
 import {
 	enum_,
+	type InferOutput,
 	integer,
 	maxValue,
 	minValue,
@@ -49,3 +50,5 @@ export const VehicleSchema = object({
 		VehicleStatus.AVAILABLE
 	)
 });
+
+export type Vehicle = InferOutput<typeof VehicleSchema>;
