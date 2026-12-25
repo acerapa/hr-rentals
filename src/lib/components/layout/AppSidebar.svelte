@@ -2,84 +2,149 @@
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
 	import type { Path } from '$app/types';
-	import {
-		Sidebar,
-		SidebarContent,
-		SidebarFooter,
-		SidebarGroup,
-		SidebarGroupContent,
-		SidebarGroupLabel,
-		SidebarHeader,
-		SidebarMenu,
-		SidebarMenuButton,
-		SidebarMenuItem,
-		SidebarSeparator
-	} from '#lib/components/ui/sidebar/index.ts';
+	import { theme } from '#lib/hooks/theme.svelte.ts';
+	import CalendarCheckIcon from 'phosphor-svelte/lib/CalendarCheckIcon';
 	import CarIcon from 'phosphor-svelte/lib/CarIcon';
-	import HouseIcon from 'phosphor-svelte/lib/HouseIcon';
+	import GearIcon from 'phosphor-svelte/lib/GearIcon';
+	import MoonIcon from 'phosphor-svelte/lib/MoonIcon';
+	import SunIcon from 'phosphor-svelte/lib/SunIcon';
 	import TruckIcon from 'phosphor-svelte/lib/TruckIcon';
+	import UsersIcon from 'phosphor-svelte/lib/UsersIcon';
+	import WrenchIcon from 'phosphor-svelte/lib/WrenchIcon';
+	import XIcon from 'phosphor-svelte/lib/XIcon';
 	import type { Component } from 'svelte';
+
+	let {
+		fleetCount,
+		open,
+		onClose
+	}: {
+		fleetCount: number;
+		open: boolean;
+		onClose: () => void;
+	} = $props();
 
 	type NavItem = {
 		label: string;
 		href: string;
 		icon: Component;
+		showBadge?: boolean;
 	};
 
-	const navItems: NavItem[] = [
-		{ label: 'Dashboard', href: '/', icon: HouseIcon },
-		{ label: 'Vehicles', href: '/vehicles', icon: CarIcon }
+	const operationsItems: NavItem[] = [
+		{ label: 'Fleet', href: '/', icon: CarIcon, showBadge: true },
+		{ label: 'Bookings', href: '/bookings', icon: CalendarCheckIcon },
+		{ label: 'Customers', href: '/customers', icon: UsersIcon },
+		{ label: 'Maintenance', href: '/maintenance', icon: WrenchIcon }
 	];
+
+	const systemItems: NavItem[] = [{ label: 'Settings', href: '/settings', icon: GearIcon }];
 
 	const currentPath = $derived(page.url.pathname);
 
-	function isNavItemActive(href: string): boolean {
+	function isItemActive(href: string): boolean {
 		if (href === '/') {
 			return currentPath === href;
 		}
 		return currentPath === href || currentPath.startsWith(`${href}/`);
 	}
+
+	function itemClasses(item: NavItem): string {
+		return isItemActive(item.href)
+			? 'bg-sidebar-accent text-sidebar-accent-foreground'
+			: 'text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground';
+	}
+
+	function handleNavClick() {
+		onClose();
+	}
 </script>
 
-<Sidebar collapsible="icon">
-	<SidebarHeader>
-		<a
-			href={resolve('/')}
-			class="flex h-8 items-center gap-2 overflow-hidden rounded-md px-2 font-heading text-sm font-semibold transition-colors hover:bg-sidebar-accent"
+{#snippet navButton(item: NavItem)}
+	<a
+		href={resolve(item.href as Path)}
+		onclick={handleNavClick}
+		aria-current={isItemActive(item.href) ? 'page' : undefined}
+		class="flex h-8 w-full items-center gap-2 rounded-sm px-2.5 text-xs font-medium transition-colors {itemClasses(
+			item
+		)}"
+	>
+		<item.icon class="h-3.5 w-3.5 shrink-0" />
+		<span>{item.label}</span>
+		{#if item.showBadge}
+			<span
+				class="ml-auto rounded border bg-background px-1.5 py-0.5 text-[10px] leading-none font-semibold text-foreground tabular-nums"
+			>
+				{fleetCount}
+			</span>
+		{/if}
+	</a>
+{/snippet}
+
+<aside
+	class="fixed inset-y-0 left-0 z-40 flex w-[224px] flex-col border-r border-sidebar bg-sidebar transition-transform duration-200 ease-out lg:translate-x-0"
+	class:translate-x-0={open}
+	class:-translate-x-full={!open}
+>
+	<div class="flex h-12 shrink-0 items-center justify-between border-b border-sidebar px-3.5">
+		<div class="flex items-center gap-2">
+			<div
+				class="flex h-6 w-6 items-center justify-center rounded-sm bg-sidebar-primary text-sidebar-primary-foreground shadow-sm"
+			>
+				<TruckIcon class="h-3.5 w-3.5" />
+			</div>
+			<span class="font-heading text-sm font-bold tracking-tight text-sidebar-foreground">
+				FleetOps
+			</span>
+			<span
+				class="rounded bg-muted px-1.5 py-0.5 text-[10px] leading-none font-medium text-muted-foreground"
+			>
+				Mira
+			</span>
+		</div>
+		<button
+			type="button"
+			class="rounded-sm p-1 text-muted-foreground hover:bg-sidebar-accent hover:text-foreground lg:hidden"
+			aria-label="Close sidebar"
+			onclick={onClose}
 		>
-			<TruckIcon class="size-5 shrink-0" />
-			<span class="truncate group-data-[collapsible=icon]:hidden">HR Rentals</span>
-		</a>
-	</SidebarHeader>
-	<SidebarSeparator />
-	<SidebarContent>
-		<SidebarGroup>
-			<SidebarGroupLabel>Manage</SidebarGroupLabel>
-			<SidebarGroupContent>
-				<SidebarMenu>
-					{#each navItems as item (item.href)}
-						<SidebarMenuItem>
-							<SidebarMenuButton isActive={isNavItemActive(item.href)} tooltipContent={item.label}>
-								{#snippet child({ props })}
-									<a
-										href={resolve(item.href as Path)}
-										aria-current={isNavItemActive(item.href) ? 'page' : undefined}
-										{...props}
-									>
-										<item.icon />
-										<span class="group-data-[collapsible=icon]:hidden">{item.label}</span>
-									</a>
-								{/snippet}
-							</SidebarMenuButton>
-						</SidebarMenuItem>
-					{/each}
-				</SidebarMenu>
-			</SidebarGroupContent>
-		</SidebarGroup>
-	</SidebarContent>
-	<SidebarFooter>
-		<p class="px-2 text-xs text-muted-foreground group-data-[collapsible=icon]:hidden">
-			HR Rentals &middot; v0.0.1
+			<XIcon class="h-4 w-4" />
+		</button>
+	</div>
+
+	<nav class="flex-1 space-y-0.5 overflow-y-auto px-2 py-2.5" aria-label="Sidebar Navigation">
+		<p class="px-2 pb-1 text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
+			Operations
 		</p>
-	</SidebarFooter>
-</Sidebar>
+		{#each operationsItems as item (item.href)}
+			{@render navButton(item)}
+		{/each}
+
+		<div class="mt-2 border-t border-sidebar pt-3">
+			<p class="px-2 pb-1 text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
+				System
+			</p>
+			{#each systemItems as item (item.href)}
+				{@render navButton(item)}
+			{/each}
+		</div>
+	</nav>
+
+	<div class="space-y-1.5 border-t border-sidebar p-2">
+		<button
+			type="button"
+			class="flex h-8 w-full items-center justify-between rounded-sm border bg-background px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-accent"
+			onclick={() => theme.toggle()}
+		>
+			<span class="flex items-center gap-2">
+				{#if theme.isDark}
+					<SunIcon class="h-3.5 w-3.5" />
+				{:else}
+					<MoonIcon class="h-3.5 w-3.5" />
+				{/if}
+				<span>{theme.isDark ? 'Light mode' : 'Dark mode'}</span>
+			</span>
+			<span class="font-mono text-[10px] text-muted-foreground">⌘D</span>
+		</button>
+	</div>
+</aside>

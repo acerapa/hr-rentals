@@ -1,5 +1,5 @@
 {
-  "id": "dfae5b84-1132-4529-8d55-fcbe4f91243c",
+  "id": "ff9b74f2-b07e-4b3e-8b2b-921bea7bea3f",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -395,15 +395,16 @@
       "name": "vehicles",
       "schema": "",
       "columns": {
-        "brand": {
-          "name": "brand",
-          "type": "varchar(50)",
-          "primaryKey": false,
-          "notNull": true
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
         },
-        "model": {
-          "name": "model",
-          "type": "varchar(50)",
+        "name": {
+          "name": "name",
+          "type": "varchar(100)",
           "primaryKey": false,
           "notNull": true
         },
@@ -419,30 +420,26 @@
           "primaryKey": false,
           "notNull": true
         },
-        "chassis_number": {
-          "name": "chassis_number",
-          "type": "varchar(50)",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "engine_number": {
-          "name": "engine_number",
-          "type": "varchar(50)",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "daily_rate": {
-          "name": "daily_rate",
-          "type": "integer",
+        "category": {
+          "name": "category",
+          "type": "vehicle_category",
+          "typeSchema": "public",
           "primaryKey": false,
           "notNull": true
         },
-        "security_deposit": {
-          "name": "security_deposit",
-          "type": "integer",
+        "transmission": {
+          "name": "transmission",
+          "type": "vehicle_transmission",
+          "typeSchema": "public",
           "primaryKey": false,
-          "notNull": true,
-          "default": 0
+          "notNull": false
+        },
+        "fuel_type": {
+          "name": "fuel_type",
+          "type": "vehicle_fuel_type",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
         },
         "status": {
           "name": "status",
@@ -451,6 +448,39 @@
           "primaryKey": false,
           "notNull": false,
           "default": "'available'"
+        },
+        "daily_rate": {
+          "name": "daily_rate",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "odometer": {
+          "name": "odometer",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "vin": {
+          "name": "vin",
+          "type": "varchar(50)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "notes": {
+          "name": "notes",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "color": {
+          "name": "color",
+          "type": "varchar(7)",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'#6366f1'"
         },
         "created_at": {
           "name": "created_at",
@@ -478,18 +508,11 @@
             "plate_number"
           ]
         },
-        "vehicles_chassis_number_unique": {
-          "name": "vehicles_chassis_number_unique",
+        "vehicles_vin_unique": {
+          "name": "vehicles_vin_unique",
           "nullsNotDistinct": false,
           "columns": [
-            "chassis_number"
-          ]
-        },
-        "vehicles_engine_number_unique": {
-          "name": "vehicles_engine_number_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "engine_number"
+            "vin"
           ]
         }
       },
@@ -499,6 +522,27 @@
     }
   },
   "enums": {
+    "public.vehicle_category": {
+      "name": "vehicle_category",
+      "schema": "public",
+      "values": [
+        "sedan",
+        "suv",
+        "pickup",
+        "van",
+        "hatchback"
+      ]
+    },
+    "public.vehicle_fuel_type": {
+      "name": "vehicle_fuel_type",
+      "schema": "public",
+      "values": [
+        "gasoline",
+        "diesel",
+        "hybrid",
+        "electric"
+      ]
+    },
     "public.vehicle_status": {
       "name": "vehicle_status",
       "schema": "public",
@@ -507,6 +551,15 @@
         "rented",
         "maintenance",
         "inactive"
+      ]
+    },
+    "public.vehicle_transmission": {
+      "name": "vehicle_transmission",
+      "schema": "public",
+      "values": [
+        "automatic",
+        "manual",
+        "cvt"
       ]
     }
   },

@@ -1,4 +1,9 @@
-import { VehicleStatus } from '#lib/const/enum.js';
+import {
+	VehicleCategory,
+	VehicleFuelType,
+	VehicleStatus,
+	VehicleTransmission
+} from '#lib/const/enum.js';
 import {
 	enum_,
 	type InferOutput,
@@ -11,14 +16,14 @@ import {
 	optional,
 	pipe,
 	string,
-	trim
+	trim,
+	uuid
 } from 'valibot';
 
 const currentYear = new Date().getFullYear();
 
 export const VehicleSchema = object({
-	brand: pipe(string('Brand is required'), trim(), nonEmpty('Brand cannot be empty')),
-	model: pipe(string('Model is required'), trim(), nonEmpty('Model cannot be empty')),
+	name: pipe(string('Name is required'), trim(), nonEmpty('Name cannot be empty')),
 	year: pipe(
 		number('Year is required'),
 		integer('Year must be a whole number'),
@@ -30,25 +35,36 @@ export const VehicleSchema = object({
 		trim(),
 		nonEmpty('Plate number cannot be empty')
 	),
-	chassis_number: pipe(
-		string('Chassis number is required'),
-		trim(),
-		nonEmpty('Chassis number cannot be empty')
-	),
-	engine_number: pipe(
-		string('Engine number is required'),
-		trim(),
-		nonEmpty('Engine number cannot be empty')
-	),
-	daily_rate: pipe(number('Daily rate is required'), minValue(0, 'Daily rate cannot be negative')),
-	security_deposit: pipe(
-		number('Security deposit is required'),
-		minValue(0, 'Security deposit cannot be negative')
-	),
+	category: enum_(VehicleCategory, 'Category must be a valid selection'),
+	transmission: optional(enum_(VehicleTransmission, 'Transmission must be a valid selection')),
+	fuel_type: optional(enum_(VehicleFuelType, 'Fuel type must be a valid selection')),
 	status: optional(
 		enum_(VehicleStatus, 'Status is required and should be with in the selection'),
 		VehicleStatus.AVAILABLE
-	)
+	),
+	daily_rate: pipe(number('Daily rate is required'), minValue(0, 'Daily rate cannot be negative')),
+	odometer: optional(
+		pipe(
+			number('Odometer must be a number'),
+			integer('Odometer must be a whole number'),
+			minValue(0, 'Odometer cannot be negative')
+		)
+	),
+	vin: optional(pipe(string('VIN must be text'), trim())),
+	notes: optional(pipe(string('Notes must be text'), trim()))
 });
 
 export type Vehicle = InferOutput<typeof VehicleSchema>;
+
+export const VehicleIdSchema = object({
+	id: pipe(string('Vehicle id is required'), trim(), uuid('Vehicle id is not a valid uuid'))
+});
+
+export type VehicleId = InferOutput<typeof VehicleIdSchema>;
+
+export const VehicleStatusSchema = object({
+	id: pipe(string('Vehicle id is required'), trim(), uuid('Vehicle id is not a valid uuid')),
+	status: enum_(VehicleStatus, 'Status must be a valid selection')
+});
+
+export type VehicleStatusUpdate = InferOutput<typeof VehicleStatusSchema>;

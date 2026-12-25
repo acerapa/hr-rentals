@@ -1,4 +1,7 @@
+CREATE TYPE "public"."vehicle_category" AS ENUM('sedan', 'suv', 'pickup', 'van', 'hatchback');--> statement-breakpoint
+CREATE TYPE "public"."vehicle_fuel_type" AS ENUM('gasoline', 'diesel', 'hybrid', 'electric');--> statement-breakpoint
 CREATE TYPE "public"."vehicle_status" AS ENUM('available', 'rented', 'maintenance', 'inactive');--> statement-breakpoint
+CREATE TYPE "public"."vehicle_transmission" AS ENUM('automatic', 'manual', 'cvt');--> statement-breakpoint
 CREATE TABLE "task" (
 	"id" serial PRIMARY KEY NOT NULL,
 	"title" text NOT NULL,
@@ -54,20 +57,23 @@ CREATE TABLE "verification" (
 );
 --> statement-breakpoint
 CREATE TABLE "vehicles" (
-	"brand" varchar(50) NOT NULL,
-	"model" varchar(50) NOT NULL,
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"name" varchar(100) NOT NULL,
 	"year" integer,
 	"plate_number" varchar(20) NOT NULL,
-	"chassis_number" varchar(50),
-	"engine_number" varchar(50),
-	"daily_rate" integer NOT NULL,
-	"security_deposit" integer DEFAULT 0 NOT NULL,
+	"category" "vehicle_category" NOT NULL,
+	"transmission" "vehicle_transmission",
+	"fuel_type" "vehicle_fuel_type",
 	"status" "vehicle_status" DEFAULT 'available',
+	"daily_rate" integer NOT NULL,
+	"odometer" integer DEFAULT 0 NOT NULL,
+	"vin" varchar(50),
+	"notes" text DEFAULT '' NOT NULL,
+	"color" varchar(7) DEFAULT '#6366f1' NOT NULL,
 	"created_at" timestamp DEFAULT now() NOT NULL,
 	"updated_at" timestamp DEFAULT now(),
 	CONSTRAINT "vehicles_plate_number_unique" UNIQUE("plate_number"),
-	CONSTRAINT "vehicles_chassis_number_unique" UNIQUE("chassis_number"),
-	CONSTRAINT "vehicles_engine_number_unique" UNIQUE("engine_number")
+	CONSTRAINT "vehicles_vin_unique" UNIQUE("vin")
 );
 --> statement-breakpoint
 ALTER TABLE "account" ADD CONSTRAINT "account_user_id_user_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."user"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
