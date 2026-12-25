@@ -1,4 +1,4 @@
-import { Vehicle } from '#lib/validations/vehicle.validate.js';
+import type { Vehicle } from '#lib/validations/vehicle.validate.js';
 import { desc } from 'drizzle-orm';
 import { db } from '../db';
 import { vehicles } from '../db/vehicles.schema';
@@ -13,9 +13,9 @@ export const getVehicles = async () => {
 			plateNumber: vehicles.plateNumber,
 			dailyRate: vehicles.dailyRate,
 			status: vehicles.status
-    })
-    .from(vehicles)
-    .orderBy(desc(vehicles.created_at));
+		})
+		.from(vehicles)
+		.orderBy(desc(vehicles.created_at));
 };
 
 export const addVehicle = async (data: Vehicle) => {
