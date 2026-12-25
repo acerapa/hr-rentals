@@ -10,8 +10,8 @@
 	const vehicles = $derived(data.vehicles);
 </script>
 
-<section>
-	<Button href="/vehicles/form">Add Vehicle</Button>
+<section class="flex flex-col gap-4">
+	<Button href="/vehicles/form" class="self-start">Add Vehicle</Button>
 	<Table>
 		<TableHeader>
 			<TableRow>
