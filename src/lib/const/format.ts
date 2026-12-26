@@ -3,5 +3,14 @@ export function formatPeso(amount: number): string {
 }
 
 export function toLabel(value: string): string {
-	return value.charAt(0).toUpperCase() + value.slice(1);
+	const humanized = value.replaceAll('_', ' ');
+	return humanized.charAt(0).toUpperCase() + humanized.slice(1);
+}
+
+export function formatDate(isoDate: string): string {
+	return new Date(`${isoDate}T00:00:00`).toLocaleDateString('en-PH', {
+		month: 'short',
+		day: 'numeric',
+		year: 'numeric'
+	});
 }

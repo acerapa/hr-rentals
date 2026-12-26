@@ -8,3 +8,5 @@ export const task = pgTable('task', {
 
 export * from './auth.schema';
 export * from './vehicles.schema';
+export * from './customers.schema';
+export * from './bookings.schema';

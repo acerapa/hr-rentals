@@ -5,6 +5,8 @@ import {
 	updateVehicle,
 	updateVehicleStatus
 } from '#lib/server/queries/vehicle.js';
+import { findUpcomingBookings } from '#lib/server/queries/booking.js';
+import { VehicleStatus } from '#lib/const/enum.ts';
 import {
 	VehicleIdSchema,
 	VehicleSchema,
@@ -72,6 +74,14 @@ export const actions: Actions = {
 		});
 		if (!result.success) {
 			return fail(422, { message: 'Validation fails', issues: result.issues });
+		}
+		if (result.output.status === VehicleStatus.MAINTENANCE) {
+			const upcoming = await findUpcomingBookings(result.output.id);
+			if (upcoming.length > 0) {
+				return fail(409, {
+					message: `Vehicle has ${upcoming.length} active booking(s) — cancel or complete them before moving to maintenance`
+				});
+			}
 		}
 		await updateVehicleStatus(result.output);
 		return { success: true };

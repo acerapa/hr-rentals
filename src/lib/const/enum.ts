@@ -25,3 +25,12 @@ export enum VehicleFuelType {
 	HYBRID = 'hybrid',
 	ELECTRIC = 'electric'
 }
+
+export enum BookingStatus {
+	PENDING = 'pending',
+	CONFIRMED = 'confirmed',
+	PICKED_UP = 'picked_up',
+	COMPLETED = 'completed',
+	CANCELLED = 'cancelled',
+	NO_SHOW = 'no_show'
+}

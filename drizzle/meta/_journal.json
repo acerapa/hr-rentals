@@ -15,6 +15,20 @@
       "when": 1798203785444,
       "tag": "0001_heavy_karen_page",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798243670236,
+      "tag": "0002_ancient_wallflower",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798245062853,
+      "tag": "0003_normal_blindfold",
+      "breakpoints": true
     }
   ]
 }
