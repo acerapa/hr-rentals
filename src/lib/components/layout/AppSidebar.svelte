@@ -4,6 +4,7 @@
 	import type { Path } from '$app/types';
 	import { theme } from '#lib/hooks/theme.svelte.ts';
 	import CalendarCheckIcon from 'phosphor-svelte/lib/CalendarCheckIcon';
+	import CalendarIcon from 'phosphor-svelte/lib/CalendarIcon';
 	import CarIcon from 'phosphor-svelte/lib/CarIcon';
 	import GearIcon from 'phosphor-svelte/lib/GearIcon';
 	import MoonIcon from 'phosphor-svelte/lib/MoonIcon';
@@ -34,6 +35,7 @@
 	const operationsItems: NavItem[] = [
 		{ label: 'Fleet', href: '/', icon: CarIcon, showBadge: true },
 		{ label: 'Bookings', href: '/bookings', icon: CalendarCheckIcon },
+		{ label: 'Calendar', href: '/calendar', icon: CalendarIcon },
 		{ label: 'Customers', href: '/customers', icon: UsersIcon },
 		{ label: 'Maintenance', href: '/maintenance', icon: WrenchIcon }
 	];

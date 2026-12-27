@@ -1,22 +1,39 @@
 <script lang="ts">
-	import { VehicleStatus } from '#lib/const/enum.ts';
-	import { formatPeso, toLabel } from '#lib/const/format.ts';
+	import { MaintenanceStatus, VehicleStatus } from '#lib/const/enum.ts';
+	import { formatPeso, formatDate, toLabel } from '#lib/const/format.ts';
 	import type { VehicleRow } from '#lib/server/db/vehicles.schema.ts';
 	import { cn } from '#lib/utils.ts';
 	import { fade, fly } from 'svelte/transition';
 	import TrashIcon from 'phosphor-svelte/lib/TrashIcon';
 	import XIcon from 'phosphor-svelte/lib/XIcon';
+	import MaintenanceStatusBadge from '#lib/components/maintenance/MaintenanceStatusBadge.svelte';
 	import StatusBadge from './StatusBadge.svelte';
 	import VehicleCategoryIcon from './VehicleCategoryIcon.svelte';
 
+	// Structural slice of a maintenance record shown in the drawer tab —
+	// deliberately local so this component doesn't depend on the maintenance module.
+	type VehicleMaintenanceRecord = {
+		id: string;
+		type: string;
+		status: MaintenanceStatus;
+		scheduledDate: string;
+		completedDate: string | null;
+		odometerAtService: number | null;
+		cost: number | null;
+		vendor: string | null;
+		notes: string;
+	};
+
 	let {
 		vehicle,
+		maintenanceRecords,
 		onClose,
 		onSetStatus,
 		onEdit,
 		onDelete
 	}: {
 		vehicle: VehicleRow;
+		maintenanceRecords: VehicleMaintenanceRecord[];
 		onClose: () => void;
 		onSetStatus: (status: VehicleStatus) => void;
 		onEdit: () => void;
@@ -163,10 +180,44 @@
 				</p>
 			</div>
 		{:else}
+			{#if maintenanceRecords.length > 0}
+				<div class="rounded-sm border bg-background">
+					<p class="border-b px-3 py-2 text-[10px] tracking-wider text-muted-foreground uppercase">
+						Service Logs
+					</p>
+					<ul class="divide-y">
+						{#each maintenanceRecords as record (record.id)}
+							<li class="px-3 py-2">
+								<div class="flex items-center justify-between gap-2">
+									<p class="text-xs font-medium text-foreground">{toLabel(record.type)}</p>
+									<MaintenanceStatusBadge status={record.status} />
+								</div>
+								<p class="mt-0.5 text-[10px] text-muted-foreground tabular-nums">
+									{formatDate(record.scheduledDate)}
+									{record.completedDate ? `→ ${formatDate(record.completedDate)}` : ''}
+									{record.cost !== null ? ` • ${formatPeso(record.cost)}` : ''}
+								</p>
+								{#if record.notes}
+									<p class="mt-0.5 text-[10px] leading-relaxed text-muted-foreground">
+										{record.notes}
+									</p>
+								{/if}
+							</li>
+						{/each}
+					</ul>
+				</div>
+			{:else}
+				<div class="rounded-sm border bg-background p-6 text-center">
+					<p class="text-xs font-medium text-foreground">No service logs yet</p>
+					<p class="mt-1 text-[11px] text-muted-foreground">
+						Maintenance records will appear here once logged in the Maintenance module.
+					</p>
+				</div>
+			{/if}
 			<div class="rounded-sm border bg-background p-6 text-center">
 				<p class="text-xs font-medium text-foreground">No documents recorded</p>
 				<p class="mt-1 text-[11px] text-muted-foreground">
-					Registration, insurance, and service logs will appear here.
+					Registration and insurance documents will appear here.
 				</p>
 			</div>
 			<div class="rounded-sm border bg-muted/50 p-3">

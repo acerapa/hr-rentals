@@ -1,10 +1,12 @@
 import { BookingStatus, VehicleStatus } from '#lib/const/enum.ts';
-import { ACTIVE_BOOKING_STATUSES, rentalDays } from '#lib/const/booking.ts';
-import { and, desc, eq, inArray, lt, gt } from 'drizzle-orm';
+import { ACTIVE_BOOKING_STATUSES, rentalDays, todayISO } from '#lib/const/booking.ts';
+import { and, desc, eq, inArray, lt, gt, notInArray } from 'drizzle-orm';
 import type { BookingId } from '#lib/validations/booking.validate.js';
 import { db } from '../db';
+import { blockedDates } from '../db/blocked-dates.schema';
 import { bookings } from '../db/bookings.schema';
 import { vehicles } from '../db/vehicles.schema';
+import { findConflictingMaintenance } from './maintenance.js';
 
 export const getBookings = async () => {
 	return await db.query.bookings.findMany({
@@ -35,22 +37,6 @@ export const findConflictingBookings = async ({
 				inArray(bookings.status, ACTIVE_BOOKING_STATUSES),
 				lt(bookings.startDate, endDate),
 				gt(bookings.endDate, startDate)
-			)
-		);
-};
-
-// Active (non-terminal) bookings that overlap [today, ∞) for a vehicle —
-// used to block a vehicle from going into maintenance while future work is booked.
-export const findUpcomingBookings = async (vehicleId: string) => {
-	const today = new Date().toISOString().slice(0, 10);
-	return await db
-		.select({ id: bookings.id, startDate: bookings.startDate, endDate: bookings.endDate })
-		.from(bookings)
-		.where(
-			and(
-				eq(bookings.vehicleId, vehicleId),
-				inArray(bookings.status, ACTIVE_BOOKING_STATUSES),
-				gt(bookings.endDate, today)
 			)
 		);
 };
@@ -130,6 +116,95 @@ export const createBooking = async ({
 		}
 		return inserted;
 	});
+};
+
+// Edits apply to the whole group: members share customer and dates by design,
+// and a half-edited group would break the availability math.
+export const updateBooking = async ({
+	id,
+	customerId,
+	startDate,
+	endDate,
+	notes
+}: {
+	id: string;
+	customerId: string;
+	startDate: string;
+	endDate: string;
+	notes?: string;
+}) => {
+	const { group } = await loadTransitionGroup(db, id);
+
+	const editable = group.every(
+		(member) => member.status === BookingStatus.PENDING || member.status === BookingStatus.CONFIRMED
+	);
+	if (!editable) {
+		throw new Error('Only pending or confirmed bookings can be edited');
+	}
+
+	// A booking that already started may keep its past start date (operational
+	// adjustment), but no edit may push a start further into the past.
+	const today = todayISO();
+	if (startDate < today && group.some((member) => startDate < member.startDate)) {
+		throw new Error('Start date cannot be in the past');
+	}
+
+	const groupIds = group.map((member) => member.id);
+	for (const member of group) {
+		const conflicts = await db
+			.select({ id: bookings.id })
+			.from(bookings)
+			.where(
+				and(
+					eq(bookings.vehicleId, member.vehicleId),
+					inArray(bookings.status, ACTIVE_BOOKING_STATUSES),
+					lt(bookings.startDate, endDate),
+					gt(bookings.endDate, startDate),
+					notInArray(bookings.id, groupIds)
+				)
+			);
+		if (conflicts.length > 0) {
+			throw new Error('One of the vehicles is already booked for part of that range');
+		}
+		const blocked = await db
+			.select({ id: blockedDates.id })
+			.from(blockedDates)
+			.where(
+				and(
+					eq(blockedDates.vehicleId, member.vehicleId),
+					lt(blockedDates.startDate, endDate),
+					gt(blockedDates.endDate, startDate)
+				)
+			);
+		if (blocked.length > 0) {
+			throw new Error('One of the vehicles is blocked for maintenance over part of that range');
+		}
+		const inShop = await findConflictingMaintenance({
+			vehicleId: member.vehicleId,
+			startDate,
+			endDate
+		});
+		if (inShop.length > 0) {
+			throw new Error('One of the vehicles is in the shop for maintenance over part of that range');
+		}
+	}
+
+	const days = rentalDays(startDate, endDate);
+	await db.transaction(async (tx) => {
+		for (const member of group) {
+			await tx
+				.update(bookings)
+				.set({
+					customerId,
+					startDate,
+					endDate,
+					notes: notes ?? '',
+					totalAmount: member.dailyRateSnapshot * days
+				})
+				.where(eq(bookings.id, member.id));
+		}
+	});
+	return group;
 };
 
 export const confirmBooking = async ({ id }: BookingId) => {

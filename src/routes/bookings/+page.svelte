@@ -2,16 +2,12 @@
 	import BookingDrawer from '#lib/components/bookings/BookingDrawer.svelte';
 	import BookingModal from '#lib/components/bookings/BookingModal.svelte';
 	import BookingTable from '#lib/components/bookings/BookingTable.svelte';
-	import BookingTimeline from '#lib/components/bookings/BookingTimeline.svelte';
 	import { BookingStatus } from '#lib/const/enum.ts';
 	import type { BookingStatusFilter, BookingWithRelations } from '#lib/const/booking.ts';
 	import { toLabel } from '#lib/const/format.ts';
+	import { postFormAction } from '#lib/post-action.ts';
 	import { toast } from '#lib/hooks/toast.svelte.ts';
-	import { invalidateAll } from '$app/navigation';
-	import { deserialize } from '$app/forms';
 	import CalendarPlusIcon from 'phosphor-svelte/lib/CalendarPlusIcon';
-	import ListIcon from 'phosphor-svelte/lib/ListIcon';
-	import CalendarBlankIcon from 'phosphor-svelte/lib/CalendarBlankIcon';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -27,7 +23,6 @@
 	});
 
 	let statusFilter = $state<BookingStatusFilter>('All');
-	let viewMode = $state<'table' | 'timeline'>('table');
 	let selectedBookingId = $state<string | null>(null);
 	let isCreateOpen = $state(false);
 
@@ -55,24 +50,8 @@
 		BookingStatus.NO_SHOW
 	];
 
-	type ActionFailure = { message?: string };
-
-	async function postAction(action: string, formData: FormData): Promise<boolean> {
-		const response = await fetch(`/bookings/?/${action}`, { method: 'POST', body: formData });
-		// Action responses are SvelteKit envelopes; deserialize recovers the
-		// action data so failure payloads carry the server's message.
-		const result = deserialize(await response.text());
-		if (result.type === 'failure') {
-			const failure = result.data as ActionFailure | null;
-			toast.show(failure?.message ?? 'Something went wrong');
-			return false;
-		}
-		await invalidateAll();
-		return true;
-	}
-
 	async function submitBooking(formData: FormData): Promise<boolean> {
-		const wasSaved = await postAction('create', formData);
+		const wasSaved = await postFormAction('/bookings/?/create', formData);
 		if (wasSaved) {
 			toast.show('Booking created');
 		}
@@ -83,7 +62,7 @@
 		if (!selectedBooking) return;
 		const formData = new FormData();
 		formData.set('id', selectedBooking.id);
-		const wasDone = await postAction(action, formData);
+		const wasDone = await postFormAction(`/bookings/?/${action}`, formData);
 		if (wasDone) {
 			toast.show(`Booking ${action === 'pickUp' ? 'picked up' : toLabel(action).toLowerCase()}`);
 			if (action === 'cancel' || action === 'complete') {
@@ -111,63 +90,28 @@
 		</button>
 	</div>
 
-	<div class="flex flex-wrap items-center justify-between gap-2">
-		<div class="flex flex-wrap items-center gap-1">
-			{#each statusOptions as option (option)}
-				<button
-					type="button"
-					class={statusFilter === option
-						? 'h-7 rounded-sm border border-primary bg-primary px-2.5 text-[11px] font-medium text-primary-foreground'
-						: 'h-7 rounded-sm border bg-background px-2.5 text-[11px] font-medium text-foreground hover:bg-accent'}
-					onclick={() => (statusFilter = option)}
-				>
-					{option === 'All' ? 'All' : toLabel(option)}
-					<span class="ml-1 tabular-nums opacity-70">
-						{option === 'All'
-							? bookings.length
-							: bookings.filter((b) => b.status === option).length}
-					</span>
-				</button>
-			{/each}
-		</div>
-
-		<div class="inline-flex items-center gap-1">
+	<div class="flex flex-wrap items-center gap-1">
+		{#each statusOptions as option (option)}
 			<button
 				type="button"
-				class={viewMode === 'table'
-					? 'flex h-7 w-7 items-center justify-center rounded-sm border border-primary bg-primary text-primary-foreground'
-					: 'flex h-7 w-7 items-center justify-center rounded-sm border bg-background text-muted-foreground hover:bg-accent hover:text-foreground'}
-				aria-label="Table view"
-				onclick={() => (viewMode = 'table')}
+				class={statusFilter === option
+					? 'h-7 rounded-sm border border-primary bg-primary px-2.5 text-[11px] font-medium text-primary-foreground'
+					: 'h-7 rounded-sm border bg-background px-2.5 text-[11px] font-medium text-foreground hover:bg-accent'}
+				onclick={() => (statusFilter = option)}
 			>
-				<ListIcon class="h-3.5 w-3.5" />
+				{option === 'All' ? 'All' : toLabel(option)}
+				<span class="ml-1 tabular-nums opacity-70">
+					{option === 'All' ? bookings.length : bookings.filter((b) => b.status === option).length}
+				</span>
 			</button>
-			<button
-				type="button"
-				class={viewMode === 'timeline'
-					? 'flex h-7 w-7 items-center justify-center rounded-sm border border-primary bg-primary text-primary-foreground'
-					: 'flex h-7 w-7 items-center justify-center rounded-sm border bg-background text-muted-foreground hover:bg-accent hover:text-foreground'}
-				aria-label="Timeline view"
-				onclick={() => (viewMode = 'timeline')}
-			>
-				<CalendarBlankIcon class="h-3.5 w-3.5" />
-			</button>
-		</div>
+		{/each}
 	</div>
 
-	{#if viewMode === 'table'}
-		<BookingTable
-			bookings={filteredBookings}
-			{groupSizes}
-			onInspect={(id: string) => (selectedBookingId = id)}
-		/>
-	{:else}
-		<BookingTimeline
-			vehicles={data.vehicles}
-			bookings={filteredBookings}
-			onInspect={(id: string) => (selectedBookingId = id)}
-		/>
-	{/if}
+	<BookingTable
+		bookings={filteredBookings}
+		{groupSizes}
+		onInspect={(id: string) => (selectedBookingId = id)}
+	/>
 
 	<div class="flex items-center justify-between px-0.5 text-[11px] text-muted-foreground">
 		<span class="tabular-nums">

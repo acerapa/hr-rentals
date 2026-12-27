@@ -10,3 +10,5 @@ export * from './auth.schema';
 export * from './vehicles.schema';
 export * from './customers.schema';
 export * from './bookings.schema';
+export * from './maintenance.schema';
+export * from './blocked-dates.schema';

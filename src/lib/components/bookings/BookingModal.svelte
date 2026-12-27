@@ -1,6 +1,6 @@
 <script lang="ts">
+	import { addDays, todayISO } from '#lib/const/booking.ts';
 	import { formatPeso } from '#lib/const/format.ts';
-	import type { CustomerRow } from '#lib/server/db/customers.schema.ts';
 	import type { VehicleRow } from '#lib/server/db/vehicles.schema.ts';
 	import { fade } from 'svelte/transition';
 	import XIcon from 'phosphor-svelte/lib/XIcon';
@@ -8,28 +8,51 @@
 	let {
 		customers,
 		vehicles,
+		defaultStartDate,
+		editing,
 		onClose,
 		onSubmit
 	}: {
-		customers: CustomerRow[];
+		// The picker only needs identity fields — keep the prop minimal so any
+		// customer query shape (with or without counts) is assignable.
+		customers: { id: string; name: string }[];
 		vehicles: VehicleRow[];
+		// Pre-fills the start date when opened from a calendar day click.
+		defaultStartDate?: string;
+		// When set, the modal edits this booking instead of creating one.
+		editing?: {
+			id: string;
+			customerId: string;
+			vehicleName: string;
+			startDate: string;
+			endDate: string;
+			notes: string;
+		} | null;
 		onClose: () => void;
 		onSubmit: (formData: FormData) => Promise<boolean>;
 	} = $props();
+
+	const isEditing = $derived(Boolean(editing));
+
+	// Mirrors the server rule: a new booking (or an edit of a future booking)
+	// can't start before today; an already-started booking may keep its start.
+	const earliestStartDate = $derived(
+		!editing || editing.startDate >= todayISO() ? todayISO() : editing.startDate
+	);
 
 	// The modal is remounted for every open, so capturing `customers` once
 	// at init is intentional — later prop changes must not rewrite edits.
 	// svelte-ignore state_referenced_locally
 	let form = $state({
-		customerMode: customers.length > 0 ? 'existing' : 'new',
-		customerId: customers[0]?.id ?? '',
+		customerMode: (editing ? true : customers.length > 0) ? 'existing' : 'new',
+		customerId: editing?.customerId ?? customers[0]?.id ?? '',
 		customerName: '',
 		customerEmail: '',
 		customerPhone: '',
 		vehicleIds: [] as string[],
-		startDate: '',
-		endDate: '',
-		notes: ''
+		startDate: editing?.startDate ?? defaultStartDate ?? '',
+		endDate: editing?.endDate ?? (defaultStartDate ? addDays(defaultStartDate, 1) : ''),
+		notes: editing?.notes ?? ''
 	});
 
 	let isSubmitting = $state(false);
@@ -58,6 +81,9 @@
 		event.preventDefault();
 		if (isSubmitting) return;
 		const formData = new FormData();
+		if (isEditing && editing) {
+			formData.set('id', editing.id);
+		}
 		if (form.customerMode === 'existing') {
 			formData.set('customer_id', form.customerId);
 		} else {
@@ -65,7 +91,9 @@
 			formData.set('customer_email', form.customerEmail);
 			formData.set('customer_phone', form.customerPhone);
 		}
-		formData.set('vehicle_ids', form.vehicleIds.join(','));
+		if (!isEditing) {
+			formData.set('vehicle_ids', form.vehicleIds.join(','));
+		}
 		formData.set('start_date', form.startDate);
 		formData.set('end_date', form.endDate);
 		formData.set('notes', form.notes);
@@ -91,10 +119,12 @@
 	<div
 		class="relative z-10 w-full max-w-lg overflow-hidden rounded-lg border bg-card shadow-2xl"
 		role="dialog"
-		aria-label="New booking"
+		aria-label={isEditing ? 'Edit booking' : 'New booking'}
 	>
 		<div class="flex items-center justify-between border-b px-4 py-3">
-			<h3 class="font-heading text-sm font-semibold text-card-foreground">New Booking</h3>
+			<h3 class="font-heading text-sm font-semibold text-card-foreground">
+				{isEditing ? 'Edit Booking' : 'New Booking'}
+			</h3>
 			<button
 				type="button"
 				class="flex h-7 w-7 items-center justify-center rounded-sm text-muted-foreground hover:bg-accent hover:text-foreground"
@@ -163,29 +193,36 @@
 
 			<div>
 				<span class="mb-1 block text-[11px] font-medium text-foreground">
-					Vehicles * ({form.vehicleIds.length} selected)
+					{isEditing ? 'Vehicle' : `Vehicles * (${form.vehicleIds.length} selected)`}
 				</span>
-				<div class="max-h-40 space-y-1 overflow-y-auto rounded-sm border bg-background p-2">
-					{#each vehicles as vehicle (vehicle.id)}
-						<label
-							class="flex cursor-pointer items-center gap-2 rounded-sm px-1.5 py-1 text-xs hover:bg-accent"
-						>
-							<input
-								type="checkbox"
-								checked={form.vehicleIds.includes(vehicle.id)}
-								onchange={() => toggleVehicle(vehicle.id)}
-								class="h-3.5 w-3.5 rounded-sm border-input"
-							/>
-							<span class="flex-1 text-foreground">{vehicle.name}</span>
-							<span class="font-mono text-[10px] text-muted-foreground tabular-nums">
-								{vehicle.plateNumber}
-							</span>
-							<span class="text-[10px] text-muted-foreground tabular-nums">
-								{formatPeso(vehicle.dailyRate)}/day
-							</span>
-						</label>
-					{/each}
-				</div>
+				{#if isEditing && editing}
+					<p class="rounded-sm border bg-muted/50 px-2.5 py-2 text-xs text-foreground">
+						{editing.vehicleName}
+						<span class="ml-1 text-[10px] text-muted-foreground">(vehicles can't be changed)</span>
+					</p>
+				{:else}
+					<div class="max-h-40 space-y-1 overflow-y-auto rounded-sm border bg-background p-2">
+						{#each vehicles as vehicle (vehicle.id)}
+							<label
+								class="flex cursor-pointer items-center gap-2 rounded-sm px-1.5 py-1 text-xs hover:bg-accent"
+							>
+								<input
+									type="checkbox"
+									checked={form.vehicleIds.includes(vehicle.id)}
+									onchange={() => toggleVehicle(vehicle.id)}
+									class="h-3.5 w-3.5 rounded-sm border-input"
+								/>
+								<span class="flex-1 text-foreground">{vehicle.name}</span>
+								<span class="font-mono text-[10px] text-muted-foreground tabular-nums">
+									{vehicle.plateNumber}
+								</span>
+								<span class="text-[10px] text-muted-foreground tabular-nums">
+									{formatPeso(vehicle.dailyRate)}/day
+								</span>
+							</label>
+						{/each}
+					</div>
+				{/if}
 			</div>
 
 			<div class="grid grid-cols-2 gap-2.5">
@@ -197,6 +234,7 @@
 						id="field-start"
 						required
 						type="date"
+						min={earliestStartDate}
 						bind:value={form.startDate}
 						class="h-8 w-full rounded-sm border border-input bg-background px-2.5 text-xs text-foreground focus:shadow-[0_0_0_2px_var(--background),0_0_0_4px_var(--ring)] focus:outline-none"
 					/>
@@ -228,7 +266,7 @@
 				></textarea>
 			</div>
 
-			{#if selectedVehicles.length > 0}
+			{#if !isEditing && selectedVehicles.length > 0}
 				<p class="rounded-sm border bg-muted/50 px-2.5 py-2 text-[11px] text-muted-foreground">
 					Estimated total (1 day per vehicle):
 					<span class="font-semibold text-foreground tabular-nums">
@@ -248,10 +286,10 @@
 				</button>
 				<button
 					type="submit"
-					disabled={isSubmitting || form.vehicleIds.length === 0}
+					disabled={isSubmitting || (!isEditing && form.vehicleIds.length === 0)}
 					class="h-8 rounded-sm bg-primary px-3.5 text-xs font-medium text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
 				>
-					{isSubmitting ? 'Saving…' : 'Create Booking'}
+					{isSubmitting ? 'Saving…' : isEditing ? 'Save Changes' : 'Create Booking'}
 				</button>
 			</div>
 		</form>

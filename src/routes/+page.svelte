@@ -49,6 +49,11 @@
 	const selectedVehicle = $derived(
 		vehicles.find((vehicle) => vehicle.id === selectedVehicleId) ?? null
 	);
+	const selectedVehicleMaintenance = $derived(
+		data.maintenanceRecords
+			? data.maintenanceRecords.filter((record) => record.vehicleId === selectedVehicle?.id)
+			: []
+	);
 	const editingVehicle = $derived(
 		vehicles.find((vehicle) => vehicle.id === editingVehicleId) ?? null
 	);
@@ -202,6 +207,7 @@
 {#if selectedVehicle}
 	<VehicleDrawer
 		vehicle={selectedVehicle}
+		maintenanceRecords={selectedVehicleMaintenance}
 		onClose={() => (selectedVehicleId = null)}
 		onSetStatus={setStatus}
 		onEdit={() => openEditModal(selectedVehicle.id)}

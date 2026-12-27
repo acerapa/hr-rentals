@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import 'dotenv/config';
 import postgres from 'postgres';
+import { clickUntil } from '../e2e-helpers';
 
 // Test-only DB helper: DATABASE_URL comes from the project .env (dotenv is
 // already a project dependency). Every run uses a unique runId so journeys
@@ -46,7 +47,11 @@ test('creates a multi-vehicle booking from the UI and shows it as confirmed', as
 	});
 
 	await page.goto('/bookings');
-	await page.getByRole('button', { name: 'New Booking' }).click();
+	await clickUntil(
+		page,
+		page.getByRole('button', { name: 'New Booking' }),
+		page.getByRole('dialog', { name: 'New booking' })
+	);
 
 	await page.getByRole('button', { name: 'New customer' }).click();
 	await page.getByPlaceholder('Customer name *').fill(customerName);
@@ -85,7 +90,11 @@ test('rejects an overlapping booking for the same vehicle', async ({ page }) => 
 	});
 
 	await page.goto('/bookings');
-	await page.getByRole('button', { name: 'New Booking' }).click();
+	await clickUntil(
+		page,
+		page.getByRole('button', { name: 'New Booking' }),
+		page.getByRole('dialog', { name: 'New booking' })
+	);
 	await page.getByRole('button', { name: 'New customer' }).click();
 	await page.getByPlaceholder('Customer name *').fill(`E2E Overlapper ${runId}`);
 	await page.locator('label', { hasText: plate }).locator('input[type=checkbox]').check();
@@ -107,7 +116,11 @@ test('picks up and returns a booking, flipping the vehicle status on the fleet p
 	});
 
 	await page.goto('/bookings');
-	await page.getByRole('button', { name: 'New Booking' }).click();
+	await clickUntil(
+		page,
+		page.getByRole('button', { name: 'New Booking' }),
+		page.getByRole('dialog', { name: 'New booking' })
+	);
 	await page.getByRole('button', { name: 'New customer' }).click();
 	await page.getByPlaceholder('Customer name *').fill(customerName);
 	await page.locator('label', { hasText: plate }).locator('input[type=checkbox]').check();
@@ -131,7 +144,11 @@ test('picks up and returns a booking, flipping the vehicle status on the fleet p
 
 	// Return it and confirm the vehicle is available again.
 	await page.goto('/bookings');
-	await page.getByRole('row', { name: new RegExp(customerName) }).click();
+	await clickUntil(
+		page,
+		page.getByRole('row', { name: new RegExp(customerName) }),
+		page.getByRole('dialog', { name: 'Booking details' })
+	);
 	await page.getByRole('button', { name: 'Return' }).click();
 	await expect(page.getByRole('status')).toContainText('Booking complete');
 
@@ -139,37 +156,38 @@ test('picks up and returns a booking, flipping the vehicle status on the fleet p
 	await expect(page.getByRole('row', { name: new RegExp(plate) })).toContainText('Available');
 });
 
-test('shows bookings as bars in the timeline view and opens details on click', async ({ page }) => {
-	const plate = `E2E-T${runId}`;
-	const customerName = `E2E Timeline ${runId}`;
+test('blocks past dates in the booking form instead of submitting them', async ({ page }) => {
+	const plate = `E2E-P${runId}`;
+	await withDb(async (sql) => {
+		await sql`insert into vehicles (name, plate_number, category, status, daily_rate, odometer, notes, color, created_at, updated_at)
+			values ('E2E Past Sedan', ${plate}, 'sedan', 'available', 2500, 0, '', '#6366f1', now(), now())`;
+	});
 
-	// The timeline window starts today and spans 14 days — book inside it.
-	const startDate = new Date();
-	startDate.setDate(startDate.getDate() + 2);
-	const endDate = new Date(startDate);
-	endDate.setDate(endDate.getDate() + 3);
+	const yesterday = new Date();
+	yesterday.setDate(yesterday.getDate() - 1);
+	const tomorrow = new Date();
+	tomorrow.setDate(tomorrow.getDate() + 1);
 	const toIso = (date: Date) =>
 		`${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 
-	await withDb(async (sql) => {
-		await sql`insert into vehicles (name, plate_number, category, status, daily_rate, odometer, notes, color, created_at, updated_at)
-			values ('E2E Timeline Sedan', ${plate}, 'sedan', 'available', 2500, 0, '', '#6366f1', now(), now())`;
-	});
-
 	await page.goto('/bookings');
-	await page.getByRole('button', { name: 'New Booking' }).click();
+	await clickUntil(
+		page,
+		page.getByRole('button', { name: 'New Booking' }),
+		page.getByRole('dialog', { name: 'New booking' })
+	);
+
+	// The start date picker refuses anything before today.
+	await expect(page.getByLabel('Start date *')).toHaveJSProperty('min', toIso(new Date()));
+
 	await page.getByRole('button', { name: 'New customer' }).click();
-	await page.getByPlaceholder('Customer name *').fill(customerName);
+	await page.getByPlaceholder('Customer name *').fill(`E2E Paster ${runId}`);
 	await page.locator('label', { hasText: plate }).locator('input[type=checkbox]').check();
-	await page.getByLabel('Start date *').fill(toIso(startDate));
-	await page.getByLabel('End date (return) *').fill(toIso(endDate));
+	await page.getByLabel('Start date *').fill(toIso(yesterday));
+	await page.getByLabel('End date (return) *').fill(toIso(tomorrow));
 	await page.getByRole('button', { name: 'Create Booking' }).click();
-	await expect(page.getByRole('status')).toContainText('Booking created');
 
-	await page.getByRole('button', { name: 'Timeline view' }).click();
-	const bar = page.getByRole('button', { name: new RegExp(`${customerName}.*Confirmed`, 'i') });
-	await expect(bar).toBeVisible();
-
-	await bar.click();
-	await expect(page.getByRole('dialog', { name: 'Booking details' })).toContainText(customerName);
+	// Browser validation blocks the submit — the dialog stays open, no booking.
+	await expect(page.getByRole('dialog', { name: 'New booking' })).toBeVisible();
+	await expect(page.getByRole('status')).toHaveCount(0);
 });

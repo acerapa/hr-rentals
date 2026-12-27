@@ -5,7 +5,10 @@ import {
 	updateVehicle,
 	updateVehicleStatus
 } from '#lib/server/queries/vehicle.js';
-import { findUpcomingBookings } from '#lib/server/queries/booking.js';
+import {
+	findBookingsBlockingMaintenance,
+	getMaintenanceRecords
+} from '#lib/server/queries/maintenance.js';
 import { VehicleStatus } from '#lib/const/enum.ts';
 import {
 	VehicleIdSchema,
@@ -20,13 +23,19 @@ import type { PageServerLoad } from './$types';
 const NUMERIC_FIELDS = { numbers: ['year', 'daily_rate', 'odometer'] };
 
 export const load: PageServerLoad = async () => {
-	return { vehicles: await getVehicles() };
+	const [vehicles, maintenanceRecords] = await Promise.all([
+		getVehicles(),
+		getMaintenanceRecords()
+	]);
+	return { vehicles, maintenanceRecords };
 };
 
 async function parseVehicleForm(request: Request) {
 	const formData = await request.formData();
 	const body = decode(formData, NUMERIC_FIELDS);
-	return safeParse(VehicleSchema, body);
+	// decode-formdata turns empty numeric fields into null; valibot's
+	// optional() only passes undefined through.
+	return safeParse(VehicleSchema, { ...body, odometer: body.odometer ?? undefined });
 }
 
 export const actions: Actions = {
@@ -47,7 +56,7 @@ export const actions: Actions = {
 		}
 
 		const body = decode(formData, NUMERIC_FIELDS);
-		const result = safeParse(VehicleSchema, body);
+		const result = safeParse(VehicleSchema, { ...body, odometer: body.odometer ?? undefined });
 		if (!result.success) {
 			return fail(422, { message: 'Validation fails', issues: result.issues });
 		}
@@ -76,10 +85,10 @@ export const actions: Actions = {
 			return fail(422, { message: 'Validation fails', issues: result.issues });
 		}
 		if (result.output.status === VehicleStatus.MAINTENANCE) {
-			const upcoming = await findUpcomingBookings(result.output.id);
-			if (upcoming.length > 0) {
+			const blocking = await findBookingsBlockingMaintenance(result.output.id);
+			if (blocking.length > 0) {
 				return fail(409, {
-					message: `Vehicle has ${upcoming.length} active booking(s) — cancel or complete them before moving to maintenance`
+					message: `Vehicle has ${blocking.length} booking(s) — complete or cancel them before moving to maintenance`
 				});
 			}
 		}

@@ -34,3 +34,17 @@ export enum BookingStatus {
 	CANCELLED = 'cancelled',
 	NO_SHOW = 'no_show'
 }
+
+export enum MaintenanceType {
+	SERVICE = 'service',
+	REPAIR = 'repair',
+	INSPECTION = 'inspection',
+	BODYWORK = 'bodywork'
+}
+
+export enum MaintenanceStatus {
+	SCHEDULED = 'scheduled',
+	IN_PROGRESS = 'in_progress',
+	COMPLETED = 'completed',
+	CANCELLED = 'cancelled'
+}

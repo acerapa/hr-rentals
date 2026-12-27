@@ -34,8 +34,11 @@
 - Env vars declared in src/env.ts via defineEnvVars; server-only secrets via `$app/env/private` — src/lib/server/db/index.ts:4
 
 ## Layout
-- src/routes/ — pages; `+page.server.ts` = load + actions; bookings/customers/maintenance are placeholders
+- src/routes/ — pages; `+page.server.ts` = load + actions; `/calendar` is the business-overview calendar
+  (month/week views over the same booking data as `/bookings`, plus blocked dates)
 - src/lib/components/ui/ — shadcn-svelte primitives (button, sheet, table, dialog, toast…)
+- src/lib/components/bookings/ — list view: BookingTable, BookingDrawer, BookingModal, status badge
+- src/lib/components/calendar/ — CalendarMonth (month view), BookingTimeline (week view), BlockedDateModal
 - src/lib/components/fleet/ — Fleet feature components (table, grid, drawer, modal, badges)
 - src/lib/components/layout/ — AppHeader, AppSidebar, ModulePlaceholder
 - src/lib/server/ — db/ (schema, queries, auth), auth.ts (better-auth)

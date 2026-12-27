@@ -8,18 +8,23 @@
 	import CheckCircleIcon from 'phosphor-svelte/lib/CheckCircleIcon';
 	import XCircleIcon from 'phosphor-svelte/lib/XCircleIcon';
 	import XIcon from 'phosphor-svelte/lib/XIcon';
+	import PencilIcon from 'phosphor-svelte/lib/PencilIcon';
 	import BookingStatusBadge from './BookingStatusBadge.svelte';
 
 	let {
 		booking,
 		groupBookings,
 		onClose,
-		onAction
+		onAction,
+		onEdit
 	}: {
 		booking: BookingWithRelations;
 		groupBookings: BookingWithRelations[];
 		onClose: () => void;
 		onAction: (action: string) => void;
+		// Provided only where editing is offered; the server still enforces
+		// which statuses are editable.
+		onEdit?: () => void;
 	} = $props();
 
 	const isGroup = $derived(groupBookings.length > 1);
@@ -140,8 +145,18 @@
 		{/if}
 	</div>
 
-	{#if availableActions.length > 0}
+	{#if availableActions.length > 0 || onEdit}
 		<div class="flex items-center justify-end gap-2 border-t bg-muted/30 px-4 py-3">
+			{#if onEdit}
+				<button
+					type="button"
+					class="mr-auto inline-flex h-8 items-center gap-1.5 rounded-sm border bg-background px-3 text-xs font-medium text-foreground transition-colors hover:bg-accent"
+					onclick={onEdit}
+				>
+					<PencilIcon class="h-3.5 w-3.5" />
+					Edit
+				</button>
+			{/if}
 			{#each availableActions as item (item.action)}
 				<button
 					type="button"
