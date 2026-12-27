@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { BookingStatus } from '#lib/const/enum.ts';
-	import { formatDate, formatPeso, toLabel } from '#lib/const/format.ts';
+	import { formatDateTime, formatPeso, toLabel } from '#lib/const/format.ts';
 	import type { BookingWithRelations } from '#lib/const/booking.ts';
 	import { fade, fly } from 'svelte/transition';
 	import ArrowCircleDownIcon from 'phosphor-svelte/lib/ArrowCircleDownIcon';
@@ -81,7 +81,7 @@
 				<BookingStatusBadge status={booking.status} />
 			</div>
 			<p class="mt-0.5 text-[11px] text-muted-foreground tabular-nums">
-				{formatDate(booking.startDate)} → {formatDate(booking.endDate)}
+				{formatDateTime(booking.startAt)} → {formatDateTime(booking.endAt)}
 				{#if isGroup}• Group of {groupBookings.length} vehicles{/if}
 			</p>
 		</div>

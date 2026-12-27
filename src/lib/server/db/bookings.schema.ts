@@ -1,5 +1,5 @@
 import { BookingStatus } from '#lib/const/enum.ts';
-import { date, integer, pgEnum, pgTable, text, uuid } from 'drizzle-orm/pg-core';
+import { integer, pgEnum, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 import { relations } from 'drizzle-orm';
 import type { InferSelectModel } from 'drizzle-orm';
 import { timestamps } from './commom';
@@ -30,8 +30,11 @@ export const bookings = pgTable('bookings', {
 	vehicleId: uuid('vehicle_id')
 		.notNull()
 		.references(() => vehicles.id),
-	startDate: date('start_date', { mode: 'string' }).notNull(),
-	endDate: date('end_date', { mode: 'string' }).notNull(),
+	// Naive local wall clock; endAt is the return moment, when the vehicle is
+	// bookable again. Reads normalize to the app's canonical T-separated form
+	// (fromDbTimestamp in #lib/const/booking.ts).
+	startAt: timestamp('start_at', { mode: 'string' }).notNull(),
+	endAt: timestamp('end_at', { mode: 'string' }).notNull(),
 	status: bookingStatusEnum().notNull().default(BookingStatus.PENDING),
 	dailyRateSnapshot: integer('daily_rate_snapshot').notNull(),
 	totalAmount: integer('total_amount').notNull(),

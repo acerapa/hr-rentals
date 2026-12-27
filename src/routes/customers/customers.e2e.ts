@@ -82,8 +82,8 @@ test('shows rental history in the drawer and blocks deletion while bookings exis
 			}[];
 		const [customer] = (await sql`insert into customers (name, notes, created_at, updated_at)
 			values (${customerName}, '', now(), now()) returning id`) as { id: string }[];
-		await sql`insert into bookings (parent_id, customer_id, vehicle_id, start_date, end_date, status, daily_rate_snapshot, total_amount, notes, created_by, created_at, updated_at)
-			values (null, ${customer.id}, ${vehicle.id}, '2030-07-01', '2030-07-05', 'confirmed', 2500, 10000, '', null, now(), now())`;
+		await sql`insert into bookings (parent_id, customer_id, vehicle_id, start_at, end_at, status, daily_rate_snapshot, total_amount, notes, created_by, created_at, updated_at)
+			values (null, ${customer.id}, ${vehicle.id}, '2030-07-01T00:00:00', '2030-07-05T00:00:00', 'confirmed', 2500, 10000, '', null, now(), now())`;
 	});
 
 	await page.goto('/customers');

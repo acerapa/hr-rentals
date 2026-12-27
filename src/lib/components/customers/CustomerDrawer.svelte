@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { formatDate, formatPeso } from '#lib/const/format.ts';
+	import { formatDateTime, formatPeso } from '#lib/const/format.ts';
 	import { BookingStatus } from '#lib/const/enum.ts';
 	import type { CustomerWithCount } from '#lib/const/customer.ts';
 	import BookingStatusBadge from '#lib/components/bookings/BookingStatusBadge.svelte';
@@ -10,8 +10,8 @@
 
 	type CustomerBooking = {
 		id: string;
-		startDate: string;
-		endDate: string;
+		startAt: string;
+		endAt: string;
 		status: BookingStatus;
 		totalAmount: number;
 		vehicle: { name: string; plateNumber: string } | null;
@@ -111,7 +111,7 @@
 									{booking.vehicle?.name ?? 'Vehicle'}
 								</p>
 								<p class="text-[10px] text-muted-foreground tabular-nums">
-									{formatDate(booking.startDate)} → {formatDate(booking.endDate)}
+									{formatDateTime(booking.startAt)} → {formatDateTime(booking.endAt)}
 								</p>
 							</div>
 							<div class="flex shrink-0 items-center gap-2">

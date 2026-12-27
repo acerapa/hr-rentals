@@ -2,6 +2,8 @@
 	import {
 		ACTIVE_BOOKING_STATUSES,
 		BOOKING_STATUS_CHIP_STYLES,
+		bookingDaySpan,
+		dayOf,
 		toISODate,
 		todayISO
 	} from '#lib/const/booking.ts';
@@ -9,7 +11,13 @@
 	import { MAINTENANCE_CHIP_STYLE } from '#lib/const/maintenance.ts';
 	import type { MaintenanceWithVehicle } from '#lib/const/maintenance.ts';
 	import { MaintenanceStatus } from '#lib/const/enum.ts';
-	import { formatDate, toLabel } from '#lib/const/format.ts';
+	import {
+		bookingEventLabel,
+		formatDateTime,
+		formatDate,
+		maintenanceEventLabel,
+		toLabel
+	} from '#lib/const/format.ts';
 	import type { BlockedDateRow } from '#lib/server/db/blocked-dates.schema.ts';
 	import { cn } from '#lib/utils.ts';
 	import CaretLeftIcon from 'phosphor-svelte/lib/CaretLeftIcon';
@@ -64,15 +72,19 @@
 		});
 	});
 
-	// A booking occupies [start, end): the end day is the return day, when the
-	// vehicle is bookable again, so it is shown as a return marker instead.
+	// The month grid stays day-granular: a booking shows on every day its
+	// [startAt, endAt) interval touches (bookingDaySpan). Exact times live in
+	// the chip titles.
 	function bookingsOn(iso: string): BookingWithRelations[] {
-		return bookings.filter((booking) => booking.startDate <= iso && iso < booking.endDate);
+		return bookings.filter((booking) => {
+			const span = bookingDaySpan(booking.startAt, booking.endAt);
+			return span.from <= iso && iso < span.until;
+		});
 	}
 
 	function returnsOn(iso: string): BookingWithRelations[] {
 		return bookings.filter(
-			(booking) => booking.endDate === iso && ACTIVE_BOOKING_STATUSES.includes(booking.status)
+			(booking) => dayOf(booking.endAt) === iso && ACTIVE_BOOKING_STATUSES.includes(booking.status)
 		);
 	}
 
@@ -115,7 +127,7 @@
 	}
 
 	function chipLabel(booking: BookingWithRelations, prefix: string): string {
-		return `${prefix} ${booking.customer?.name ?? 'Booking'} · ${booking.vehicle?.name ?? ''}`;
+		return `${prefix} ${booking.customer?.name ?? 'Booking'} · ${booking.vehicle?.name ?? ''} · ${formatDateTime(booking.startAt)} → ${formatDateTime(booking.endAt)}`;
 	}
 
 	function shiftMonth(delta: number) {
@@ -211,7 +223,7 @@
 								onInspect(booking.id);
 							}}
 						>
-							{booking.customer?.name ?? 'Booking'}
+							{bookingEventLabel(booking)}
 						</button>
 					{/each}
 
@@ -237,7 +249,7 @@
 								onInspectMaintenance(record.id);
 							}}
 						>
-							{toLabel(record.type)}
+							{maintenanceEventLabel(record)}
 						</button>
 					{/each}
 
@@ -251,7 +263,7 @@
 								onInspect(booking.id);
 							}}
 						>
-							↩ {booking.customer?.name ?? 'Booking'}
+							↩ {bookingEventLabel(booking)}
 						</button>
 					{/each}
 

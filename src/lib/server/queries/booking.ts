@@ -1,50 +1,57 @@
 import { BookingStatus, VehicleStatus } from '#lib/const/enum.ts';
-import { ACTIVE_BOOKING_STATUSES, rentalDays, todayISO } from '#lib/const/booking.ts';
+import {
+	ACTIVE_BOOKING_STATUSES,
+	canonicalizeBookingTimes,
+	nowMinute,
+	rentalDays
+} from '#lib/const/booking.ts';
 import { and, desc, eq, inArray, lt, gt, notInArray } from 'drizzle-orm';
 import type { BookingId } from '#lib/validations/booking.validate.js';
 import { db } from '../db';
-import { blockedDates } from '../db/blocked-dates.schema';
 import { bookings } from '../db/bookings.schema';
 import { vehicles } from '../db/vehicles.schema';
+import { findConflictingBlockedDates } from './blocked-date.js';
 import { findConflictingMaintenance } from './maintenance.js';
 
 export const getBookings = async () => {
-	return await db.query.bookings.findMany({
-		orderBy: desc(bookings.startDate),
+	const rows = await db.query.bookings.findMany({
+		orderBy: desc(bookings.startAt),
 		with: {
 			customer: true,
 			vehicle: true
 		}
 	});
+	return rows.map(canonicalizeBookingTimes);
 };
 
 // Two ranges overlap iff a.start < b.end AND b.start < a.end.
 export const findConflictingBookings = async ({
 	vehicleId,
-	startDate,
-	endDate
+	startAt,
+	endAt
 }: {
 	vehicleId: string;
-	startDate: string;
-	endDate: string;
+	startAt: string;
+	endAt: string;
 }) => {
-	return await db
-		.select({ id: bookings.id, startDate: bookings.startDate, endDate: bookings.endDate })
+	const rows = await db
+		.select({ id: bookings.id, startAt: bookings.startAt, endAt: bookings.endAt })
 		.from(bookings)
 		.where(
 			and(
 				eq(bookings.vehicleId, vehicleId),
 				inArray(bookings.status, ACTIVE_BOOKING_STATUSES),
-				lt(bookings.startDate, endDate),
-				gt(bookings.endDate, startDate)
+				lt(bookings.startAt, endAt),
+				gt(bookings.endAt, startAt)
 			)
 		);
+	return rows.map(canonicalizeBookingTimes);
 };
 
 async function loadBookingOrThrow(id: string) {
 	const [booking] = await db.select().from(bookings).where(eq(bookings.id, id));
 	if (!booking) throw new Error(`Booking ${id} not found`);
-	return booking;
+	return canonicalizeBookingTimes(booking);
 }
 
 type TransactionClient = Parameters<Parameters<typeof db.transaction>[0]>[0];
@@ -65,21 +72,21 @@ async function loadTransitionGroup(executor: typeof db | TransactionClient, book
 		: [booking.id];
 
 	const group = await executor.select().from(bookings).where(inArray(bookings.id, memberIds));
-	return { booking, group };
+	return { booking: canonicalizeBookingTimes(booking), group: group.map(canonicalizeBookingTimes) };
 }
 
 export const createBooking = async ({
 	customerId,
 	vehicleIds,
-	startDate,
-	endDate,
+	startAt,
+	endAt,
 	notes,
 	createdBy
 }: {
 	customerId: string;
 	vehicleIds: string[];
-	startDate: string;
-	endDate: string;
+	startAt: string;
+	endAt: string;
 	notes?: string;
 	createdBy?: string | null;
 }) => {
@@ -91,7 +98,7 @@ export const createBooking = async ({
 		throw new Error('One or more selected vehicles no longer exist');
 	}
 
-	const days = rentalDays(startDate, endDate);
+	const days = rentalDays(startAt, endAt);
 	const groupId = vehicleIds.length > 1 ? crypto.randomUUID() : null;
 
 	return await db.transaction(async (tx) => {
@@ -103,8 +110,8 @@ export const createBooking = async ({
 					parentId: groupId,
 					customerId,
 					vehicleId: vehicle.id,
-					startDate,
-					endDate,
+					startAt,
+					endAt,
 					status: BookingStatus.CONFIRMED,
 					dailyRateSnapshot: vehicle.dailyRate,
 					totalAmount: vehicle.dailyRate * days,
@@ -112,25 +119,25 @@ export const createBooking = async ({
 					createdBy: createdBy ?? null
 				})
 				.returning();
-			inserted.push(row);
+			inserted.push(canonicalizeBookingTimes(row));
 		}
 		return inserted;
 	});
 };
 
-// Edits apply to the whole group: members share customer and dates by design,
+// Edits apply to the whole group: members share customer and range by design,
 // and a half-edited group would break the availability math.
 export const updateBooking = async ({
 	id,
 	customerId,
-	startDate,
-	endDate,
+	startAt,
+	endAt,
 	notes
 }: {
 	id: string;
 	customerId: string;
-	startDate: string;
-	endDate: string;
+	startAt: string;
+	endAt: string;
 	notes?: string;
 }) => {
 	const { group } = await loadTransitionGroup(db, id);
@@ -142,11 +149,13 @@ export const updateBooking = async ({
 		throw new Error('Only pending or confirmed bookings can be edited');
 	}
 
-	// A booking that already started may keep its past start date (operational
-	// adjustment), but no edit may push a start further into the past.
-	const today = todayISO();
-	if (startDate < today && group.some((member) => startDate < member.startDate)) {
-		throw new Error('Start date cannot be in the past');
+	// A booking that already started may keep its past start (operational
+	// adjustment), but no edit may push a start further into the past. Compared
+	// at minute granularity, matching the datetime-local picker.
+	const newStart = startAt.slice(0, 16);
+	const now = nowMinute();
+	if (newStart < now && group.some((member) => newStart < member.startAt.slice(0, 16))) {
+		throw new Error('Start cannot be in the past');
 	}
 
 	const groupIds = group.map((member) => member.id);
@@ -158,46 +167,41 @@ export const updateBooking = async ({
 				and(
 					eq(bookings.vehicleId, member.vehicleId),
 					inArray(bookings.status, ACTIVE_BOOKING_STATUSES),
-					lt(bookings.startDate, endDate),
-					gt(bookings.endDate, startDate),
+					lt(bookings.startAt, endAt),
+					gt(bookings.endAt, startAt),
 					notInArray(bookings.id, groupIds)
 				)
 			);
 		if (conflicts.length > 0) {
 			throw new Error('One of the vehicles is already booked for part of that range');
 		}
-		const blocked = await db
-			.select({ id: blockedDates.id })
-			.from(blockedDates)
-			.where(
-				and(
-					eq(blockedDates.vehicleId, member.vehicleId),
-					lt(blockedDates.startDate, endDate),
-					gt(blockedDates.endDate, startDate)
-				)
-			);
+		const blocked = await findConflictingBlockedDates({
+			vehicleId: member.vehicleId,
+			startAt,
+			endAt
+		});
 		if (blocked.length > 0) {
 			throw new Error('One of the vehicles is blocked for maintenance over part of that range');
 		}
 		const inShop = await findConflictingMaintenance({
 			vehicleId: member.vehicleId,
-			startDate,
-			endDate
+			startAt,
+			endAt
 		});
 		if (inShop.length > 0) {
 			throw new Error('One of the vehicles is in the shop for maintenance over part of that range');
 		}
 	}
 
-	const days = rentalDays(startDate, endDate);
+	const days = rentalDays(startAt, endAt);
 	await db.transaction(async (tx) => {
 		for (const member of group) {
 			await tx
 				.update(bookings)
 				.set({
 					customerId,
-					startDate,
-					endDate,
+					startAt,
+					endAt,
 					notes: notes ?? '',
 					totalAmount: member.dailyRateSnapshot * days
 				})

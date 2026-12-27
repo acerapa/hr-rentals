@@ -66,21 +66,23 @@ export const findBookingsBlockingMaintenance = async (vehicleId: string) => {
 			and(
 				eq(bookings.vehicleId, vehicleId),
 				inArray(bookings.status, [BookingStatus.PENDING, BookingStatus.CONFIRMED]),
-				sql`${bookings.endDate} >= ${today}`
+				sql`${bookings.endAt} >= ${today}`
 			)
 		);
 };
 
 // An in_progress record occupies the vehicle from scheduled_date until
 // completed_date — or indefinitely while still open (design doc decision #2).
+// The date columns are cast to timestamps so time-aware booking ranges are
+// compared against whole maintenance days.
 export const findConflictingMaintenance = async ({
 	vehicleId,
-	startDate,
-	endDate
+	startAt,
+	endAt
 }: {
 	vehicleId: string;
-	startDate: string;
-	endDate: string;
+	startAt: string;
+	endAt: string;
 }) => {
 	return await db
 		.select({ id: maintenanceRecords.id, scheduledDate: maintenanceRecords.scheduledDate })
@@ -89,10 +91,10 @@ export const findConflictingMaintenance = async ({
 			and(
 				eq(maintenanceRecords.vehicleId, vehicleId),
 				eq(maintenanceRecords.status, MaintenanceStatus.IN_PROGRESS),
-				lt(maintenanceRecords.scheduledDate, endDate),
+				lt(sql`${maintenanceRecords.scheduledDate}::timestamp`, endAt),
 				or(
 					sql`${maintenanceRecords.completedDate} is null`,
-					sql`${maintenanceRecords.completedDate} > ${startDate}`
+					sql`${maintenanceRecords.completedDate}::timestamp > ${startAt}`
 				)
 			)
 		);

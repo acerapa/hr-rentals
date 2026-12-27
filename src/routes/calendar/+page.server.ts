@@ -55,13 +55,19 @@ export const actions: Actions = {
 			return fail(422, { message: 'End date must be after the start date' });
 		}
 
-		const conflicts = await findConflictingBookings({ vehicleId, startDate, endDate });
+		// Blocked days are whole-day ranges; express them as a timestamp window
+		// [start 00:00, end 00:00) so the booking/blocked conflict checks line up
+		// with time-aware bookings.
+		const startAt = `${startDate}T00:00:00`;
+		const endAt = `${endDate}T00:00:00`;
+
+		const conflicts = await findConflictingBookings({ vehicleId, startAt, endAt });
 		if (conflicts.length > 0) {
 			return fail(409, {
 				message: 'That vehicle is already booked for part of the blocked range'
 			});
 		}
-		const overlapping = await findConflictingBlockedDates({ vehicleId, startDate, endDate });
+		const overlapping = await findConflictingBlockedDates({ vehicleId, startAt, endAt });
 		if (overlapping.length > 0) {
 			return fail(409, { message: 'That vehicle is already blocked for part of that range' });
 		}

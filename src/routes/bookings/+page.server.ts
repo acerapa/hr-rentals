@@ -20,7 +20,7 @@ import {
 } from '#lib/validations/booking.validate.js';
 import { CustomerIdSchema, CustomerSchema } from '#lib/validations/customer.validate.js';
 import { VehicleStatus } from '#lib/const/enum.ts';
-import { todayISO } from '#lib/const/booking.ts';
+import { nowMinute } from '#lib/const/booking.ts';
 import { fail, type Actions } from '@sveltejs/kit';
 import { safeParse } from 'valibot';
 import type { PageServerLoad } from './$types';
@@ -76,38 +76,38 @@ export const actions: Actions = {
 
 		const result = safeParse(CreateBookingSchema, {
 			vehicle_ids: formData.get('vehicle_ids'),
-			start_date: formData.get('start_date'),
-			end_date: formData.get('end_date'),
+			start_at: formData.get('start_at'),
+			end_at: formData.get('end_at'),
 			notes: formData.get('notes') || undefined
 		});
 		if (!result.success) {
 			return fail(422, { message: 'Validation fails', issues: result.issues });
 		}
 
-		const { start_date: startDate, end_date: endDate } = result.output;
-		if (startDate >= endDate) {
-			return fail(422, { message: 'End date must be after the start date' });
+		const { start_at: startAt, end_at: endAt } = result.output;
+		if (startAt >= endAt) {
+			return fail(422, { message: 'End must be after the start' });
 		}
-		if (startDate < todayISO()) {
-			return fail(422, { message: 'Start date cannot be in the past' });
+		if (startAt.slice(0, 16) < nowMinute()) {
+			return fail(422, { message: 'Start cannot be in the past' });
 		}
 
 		const vehicleIds = result.output.vehicle_ids.split(',');
 		for (const vehicleId of vehicleIds) {
-			const conflicts = await findConflictingBookings({ vehicleId, startDate, endDate });
+			const conflicts = await findConflictingBookings({ vehicleId, startAt, endAt });
 			if (conflicts.length > 0) {
 				return fail(409, {
 					message: 'One of the selected vehicles is already booked for part of that range'
 				});
 			}
-			const inShop = await findConflictingMaintenance({ vehicleId, startDate, endDate });
+			const inShop = await findConflictingMaintenance({ vehicleId, startAt, endAt });
 			if (inShop.length > 0) {
 				return fail(409, {
 					message:
 						'One of the selected vehicles is in the shop for maintenance over part of that range'
 				});
 			}
-			const blocked = await findConflictingBlockedDates({ vehicleId, startDate, endDate });
+			const blocked = await findConflictingBlockedDates({ vehicleId, startAt, endAt });
 			if (blocked.length > 0) {
 				return fail(409, {
 					message: 'One of the selected vehicles has blocked dates over part of that range'
@@ -118,8 +118,8 @@ export const actions: Actions = {
 		await createBooking({
 			customerId,
 			vehicleIds,
-			startDate,
-			endDate,
+			startAt,
+			endAt,
 			notes: result.output.notes,
 			createdBy: locals.user?.id ?? null
 		});
@@ -131,16 +131,16 @@ export const actions: Actions = {
 
 		const result = safeParse(UpdateBookingSchema, {
 			id: formData.get('id'),
-			start_date: formData.get('start_date'),
-			end_date: formData.get('end_date'),
+			start_at: formData.get('start_at'),
+			end_at: formData.get('end_at'),
 			notes: formData.get('notes') || undefined
 		});
 		if (!result.success) {
 			return fail(422, { message: 'Validation fails', issues: result.issues });
 		}
-		const { start_date: startDate, end_date: endDate } = result.output;
-		if (startDate >= endDate) {
-			return fail(422, { message: 'End date must be after the start date' });
+		const { start_at: startAt, end_at: endAt } = result.output;
+		if (startAt >= endAt) {
+			return fail(422, { message: 'End must be after the start' });
 		}
 
 		const customer = await resolveCustomerId(formData);
@@ -152,8 +152,8 @@ export const actions: Actions = {
 			await updateBooking({
 				id: result.output.id,
 				customerId: customer.id,
-				startDate,
-				endDate,
+				startAt,
+				endAt,
 				notes: result.output.notes
 			});
 		} catch (error) {

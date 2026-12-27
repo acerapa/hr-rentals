@@ -43,6 +43,13 @@
       "when": 1798270292606,
       "tag": "0005_faulty_bloodstorm",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798368367102,
+      "tag": "0006_lucky_marvel",
+      "breakpoints": true
     }
   ]
 }

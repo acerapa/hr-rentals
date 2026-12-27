@@ -68,8 +68,11 @@ async function seedConfirmedBooking(
 	await withDb(async (sql) => {
 		const [customer] = (await sql`insert into customers (name, notes, created_at, updated_at)
 			values (${customerName}, '', now(), now()) returning id`) as { id: string }[];
-		await sql`insert into bookings (parent_id, customer_id, vehicle_id, start_date, end_date, status, daily_rate_snapshot, total_amount, notes, created_by, created_at, updated_at)
-			values (null, ${customer.id}, ${vehicleId}, ${startDate}, ${endDate}, 'confirmed', 2500, 0, '', null, now(), now())`;
+		// Seeded at midnight on the given days, matching the legacy backfill.
+		const startAt = `${startDate}T00:00:00`;
+		const endAt = `${endDate}T00:00:00`;
+		await sql`insert into bookings (parent_id, customer_id, vehicle_id, start_at, end_at, status, daily_rate_snapshot, total_amount, notes, created_by, created_at, updated_at)
+			values (null, ${customer.id}, ${vehicleId}, ${startAt}, ${endAt}, 'confirmed', 2500, 0, '', null, now(), now())`;
 	});
 }
 
@@ -154,14 +157,15 @@ test('creates a booking from a clicked date, pre-filled, and shows it on the gri
 	await page.goto('/calendar');
 	await navigateToMonth(page, startIso);
 
-	// Clicking an empty day opens the form with that day filled in.
+	// Clicking an empty day opens the form with that day filled in (09:00
+	// business-hours default for future days).
 	await clickUntil(
 		page,
 		page.getByRole('button', { name: `New booking on ${startIso}` }),
 		page.getByRole('dialog', { name: 'New booking' })
 	);
-	await expect(page.getByLabel('Start date *')).toHaveValue(startIso);
-	await expect(page.getByLabel('End date (return) *')).toHaveValue(endIso);
+	await expect(page.getByLabel('Starts *')).toHaveValue(`${startIso}T09:00`);
+	await expect(page.getByLabel('Ends (return) *')).toHaveValue(`${endIso}T09:00`);
 
 	await page.getByRole('button', { name: 'New customer' }).click();
 	await page.getByPlaceholder('Customer name *').fill(customerName);
@@ -173,7 +177,7 @@ test('creates a booking from a clicked date, pre-filled, and shows it on the gri
 	// repeat on every occupied day — scope to the start day's cell.
 	const chip = page
 		.getByRole('button', { name: `New booking on ${startIso}` })
-		.getByRole('button', { name: customerName, exact: true });
+		.getByRole('button', { name: `${customerName} - E2E Calendar Sedan`, exact: true });
 	await expect(chip).toBeVisible();
 	await chip.click();
 	await expect(page.getByRole('dialog', { name: 'Booking details' })).toContainText(customerName);
@@ -193,8 +197,8 @@ test('rejects double-booking the same item from the calendar', async ({ page }) 
 	await page.getByRole('button', { name: 'New customer' }).click();
 	await page.getByPlaceholder('Customer name *').fill(`E2E-CL Overlapper ${runId}`);
 	await page.locator('label', { hasText: plate }).locator('input[type=checkbox]').check();
-	await page.getByLabel('Start date *').fill('2030-07-05');
-	await page.getByLabel('End date (return) *').fill('2030-07-08');
+	await page.getByLabel('Starts *').fill('2030-07-05T09:00');
+	await page.getByLabel('Ends (return) *').fill('2030-07-08T17:00');
 	await page.getByRole('button', { name: 'Create Booking' }).click();
 
 	await expect(page.getByRole('status')).toContainText('already booked');
@@ -238,8 +242,8 @@ test('blocks dates for an item, refuses bookings over them, and removes them aga
 	await page.getByRole('button', { name: 'New customer' }).click();
 	await page.getByPlaceholder('Customer name *').fill(`E2E-CL Blocker ${runId}`);
 	await page.locator('label', { hasText: plate }).locator('input[type=checkbox]').check();
-	await page.getByLabel('Start date *').fill('2030-09-12');
-	await page.getByLabel('End date (return) *').fill('2030-09-14');
+	await page.getByLabel('Starts *').fill('2030-09-12T09:00');
+	await page.getByLabel('Ends (return) *').fill('2030-09-14T17:00');
 	await page.getByRole('button', { name: 'Create Booking' }).click();
 	await expect(page.getByRole('status')).toContainText('blocked');
 
@@ -267,13 +271,13 @@ test('edits a booking from the calendar drawer', async ({ page }) => {
 	// The booking occupies Oct 1–4; open the chip on Oct 3.
 	const chip = page
 		.getByRole('button', { name: 'New booking on 2030-10-03' })
-		.getByRole('button', { name: customerName, exact: true });
+		.getByRole('button', { name: `${customerName} - E2E Edit Sedan`, exact: true });
 	await chip.click();
 	await expect(page.getByRole('dialog', { name: 'Booking details' })).toContainText('Oct 5, 2030');
 
 	await page.getByRole('button', { name: 'Edit', exact: true }).click();
 	await expect(page.getByRole('dialog', { name: 'Edit booking' })).toBeVisible();
-	await page.getByLabel('End date (return) *').fill('2030-10-08');
+	await page.getByLabel('Ends (return) *').fill('2030-10-08T17:00');
 	await page.getByRole('button', { name: 'Save Changes' }).click();
 	await expect(page.getByRole('status')).toContainText('Booking updated');
 
@@ -298,10 +302,10 @@ test('refuses an edit that moves a booking into an in-shop maintenance window', 
 
 	const chip = page
 		.getByRole('button', { name: 'New booking on 2030-11-03' })
-		.getByRole('button', { name: customerName, exact: true });
+		.getByRole('button', { name: `${customerName} - E2E Shop Sedan`, exact: true });
 	await chip.click();
 	await page.getByRole('button', { name: 'Edit', exact: true }).click();
-	await page.getByLabel('End date (return) *').fill('2030-11-08');
+	await page.getByLabel('Ends (return) *').fill('2030-11-08T17:00');
 	await page.getByRole('button', { name: 'Save Changes' }).click();
 
 	await expect(page.getByRole('status')).toContainText('in the shop');
@@ -319,7 +323,7 @@ test('allows editing a booking that already started', async ({ page }) => {
 	// carries the chip.
 	const chip = page
 		.getByRole('button', { name: `New booking on ${shiftDays(0)}` })
-		.getByRole('button', { name: customerName, exact: true });
+		.getByRole('button', { name: `${customerName} - E2E Started Sedan`, exact: true });
 	await chip.click();
 	await page.getByRole('button', { name: 'Edit', exact: true }).click();
 	await page.getByLabel('Notes').fill('Adjusted from the calendar');
@@ -339,10 +343,10 @@ test('rejects an edit that pushes the start date into the past', async ({ page }
 
 	const chip = page
 		.getByRole('button', { name: 'New booking on 2030-12-03' })
-		.getByRole('button', { name: customerName, exact: true });
+		.getByRole('button', { name: `${customerName} - E2E Future Sedan`, exact: true });
 	await chip.click();
 	await page.getByRole('button', { name: 'Edit', exact: true }).click();
-	await page.getByLabel('Start date *').fill(shiftDays(-1));
+	await page.getByLabel('Starts *').fill(`${shiftDays(-1)}T09:00`);
 	await page.getByRole('button', { name: 'Save Changes' }).click();
 
 	// The date picker's min refuses the past start — the dialog stays open.
@@ -371,15 +375,17 @@ test('shows scheduled maintenance on the calendar and filters it by item', async
 	await navigateToMonth(page, '2030-10-20');
 
 	const dayCell = page.getByRole('button', { name: 'New booking on 2030-10-20' });
-	await expect(dayCell.getByText('Service', { exact: true })).toBeVisible();
-	await expect(dayCell.getByText('Inspection', { exact: true })).toBeVisible();
+	await expect(dayCell.getByText('Service - E2E Maint Van A', { exact: true })).toBeVisible();
+	// Oct 20's inspection chip is vehicle B's scheduled record; vehicle A's
+	// inspection is the in-progress one on Oct 5–7.
+	await expect(dayCell.getByText('Inspection - E2E Maint Van B', { exact: true })).toBeVisible();
 	// The in-progress inspection occupies Oct 5–7, not its completion day.
 	const repairCell = page.getByRole('button', { name: 'New booking on 2030-10-05' });
-	await expect(repairCell.getByText('Inspection', { exact: true })).toBeVisible();
+	await expect(repairCell.getByText('Inspection - E2E Maint Van A', { exact: true })).toBeVisible();
 
 	await page.getByLabel('Filter by item').selectOption({ label: vehicleBName });
-	await expect(dayCell.getByText('Inspection', { exact: true })).toBeVisible();
-	await expect(dayCell.getByText('Service', { exact: true })).toHaveCount(0);
+	await expect(dayCell.getByText('Inspection - E2E Maint Van B', { exact: true })).toBeVisible();
+	await expect(dayCell.getByText('Service - E2E Maint Van A', { exact: true })).toHaveCount(0);
 });
 
 test('opens a maintenance record from the calendar and can start the work', async ({ page }) => {
@@ -396,7 +402,7 @@ test('opens a maintenance record from the calendar and can start the work', asyn
 
 	const chip = page
 		.getByRole('button', { name: 'New booking on 2030-10-25' })
-		.getByRole('button', { name: 'Bodywork', exact: true });
+		.getByRole('button', { name: 'Bodywork - E2E Maint Click Van', exact: true });
 	await chip.click();
 
 	const drawer = page.getByRole('dialog', { name: 'Maintenance details' });

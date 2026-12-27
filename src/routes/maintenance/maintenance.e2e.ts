@@ -109,8 +109,8 @@ test('blocks starting work while the vehicle has future bookings', async ({ page
 			}[];
 		const [customer] = (await sql`insert into customers (name, notes, created_at, updated_at)
 			values (${`E2E-MNT Holder ${runId}`}, '', now(), now()) returning id`) as { id: string }[];
-		await sql`insert into bookings (parent_id, customer_id, vehicle_id, start_date, end_date, status, daily_rate_snapshot, total_amount, notes, created_by, created_at, updated_at)
-			values (null, ${customer.id}, ${vehicle.id}, '2030-07-01', '2030-07-10', 'confirmed', 2500, 22500, '', null, now(), now())`;
+		await sql`insert into bookings (parent_id, customer_id, vehicle_id, start_at, end_at, status, daily_rate_snapshot, total_amount, notes, created_by, created_at, updated_at)
+			values (null, ${customer.id}, ${vehicle.id}, '2030-07-01T00:00:00', '2030-07-10T00:00:00', 'confirmed', 2500, 22500, '', null, now(), now())`;
 	});
 
 	await page.goto('/maintenance');
@@ -165,16 +165,18 @@ test('rejects bookings that overlap an in-progress maintenance window', async ({
 	await page.getByRole('button', { name: 'New customer' }).click();
 	await page.getByPlaceholder('Customer name *').fill(customerName);
 	await page.locator('label', { hasText: plate }).locator('input[type=checkbox]').check();
-	await page.getByLabel('Start date *').fill(localToday());
-	const endDate = new Date();
-	endDate.setDate(endDate.getDate() + 3);
-	await page
-		.getByLabel('End date (return) *')
-		.fill(
-			`${endDate.getFullYear()}-${String(endDate.getMonth() + 1).padStart(2, '0')}-${String(
-				endDate.getDate()
-			).padStart(2, '0')}`
-		);
+	// Start tomorrow — a start of "today" races the past-start check once the
+	// clock passes the chosen time of day.
+	const start = new Date();
+	start.setDate(start.getDate() + 1);
+	const end = new Date();
+	end.setDate(end.getDate() + 4);
+	const toIso = (date: Date) =>
+		`${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(
+			date.getDate()
+		).padStart(2, '0')}`;
+	await page.getByLabel('Starts *').fill(`${toIso(start)}T09:00`);
+	await page.getByLabel('Ends (return) *').fill(`${toIso(end)}T17:00`);
 	await page.getByRole('button', { name: 'Create Booking' }).click();
 	await expect(page.getByRole('status')).toContainText('in the shop');
 });

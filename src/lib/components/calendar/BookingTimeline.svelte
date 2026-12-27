@@ -2,10 +2,11 @@
 	import {
 		BOOKING_STATUS_CHIP_STYLES,
 		addDays,
+		bookingDaySpan,
 		daysBetween,
 		todayISO
 	} from '#lib/const/booking.ts';
-	import { formatDate, toLabel } from '#lib/const/format.ts';
+	import { bookingEventLabel, formatDate, formatDateTime, toLabel } from '#lib/const/format.ts';
 	import type { BookingWithRelations } from '#lib/const/booking.ts';
 	import type { VehicleRow } from '#lib/server/db/vehicles.schema.ts';
 	import { cn } from '#lib/utils.ts';
@@ -46,8 +47,9 @@
 		widthPercent: number;
 	};
 
-	// A booking occupies [start, end): the end date is the return day, when the
-	// vehicle is bookable again. Bars are clipped to the visible window.
+	// The week view stays day-granular: a bar covers every day the booking's
+	// [startAt, endAt) interval touches; exact times live in the tooltip. Bars
+	// are clipped to the visible window.
 	const barsByVehicleId = $derived.by(() => {
 		const windowEnd = addDays(windowStart, WINDOW_DAYS);
 		const bars: Record<string, TimelineBar[]> = {};
@@ -57,8 +59,9 @@
 		for (const booking of bookings) {
 			const vehicleBars = bars[booking.vehicleId];
 			if (!vehicleBars) continue;
-			const overlapStart = booking.startDate > windowStart ? booking.startDate : windowStart;
-			const overlapEnd = booking.endDate < windowEnd ? booking.endDate : windowEnd;
+			const span = bookingDaySpan(booking.startAt, booking.endAt);
+			const overlapStart = span.from > windowStart ? span.from : windowStart;
+			const overlapEnd = span.until < windowEnd ? span.until : windowEnd;
 			if (overlapStart >= overlapEnd) continue;
 			vehicleBars.push({
 				booking,
@@ -70,7 +73,7 @@
 	});
 
 	function barLabel(bar: TimelineBar): string {
-		return `${bar.booking.vehicle?.name ?? 'Vehicle'} for ${bar.booking.customer?.name ?? 'customer'}, ${formatDate(bar.booking.startDate)} to ${formatDate(bar.booking.endDate)}, ${toLabel(bar.booking.status)}`;
+		return `${bar.booking.vehicle?.name ?? 'Vehicle'} for ${bar.booking.customer?.name ?? 'customer'}, ${formatDateTime(bar.booking.startAt)} to ${formatDateTime(bar.booking.endAt)}, ${toLabel(bar.booking.status)}`;
 	}
 
 	function shiftWindow(days: number) {
@@ -156,9 +159,10 @@
 								)}
 								style="left:{bar.leftPercent}%;width:{bar.widthPercent}%;"
 								aria-label={barLabel(bar)}
+								title={barLabel(bar)}
 								onclick={() => onInspect(bar.booking.id)}
 							>
-								<span class="block truncate">{bar.booking.customer?.name ?? 'Booking'}</span>
+								<span class="block truncate">{bookingEventLabel(bar.booking)}</span>
 							</button>
 						{/each}
 					</div>

@@ -1,4 +1,4 @@
-import { and, asc, eq, gt, lt } from 'drizzle-orm';
+import { and, asc, eq, gt, lt, sql } from 'drizzle-orm';
 import type { BlockedDateId } from '#lib/validations/blocked-date.validate.js';
 import { db } from '../db';
 import { blockedDates } from '../db/blocked-dates.schema';
@@ -10,15 +10,18 @@ export const getBlockedDates = async () => {
 	});
 };
 
-// Same overlap rule as bookings: a.start < b.end AND b.start < a.end.
+// Same overlap rule as bookings: a.start < b.end AND b.start < a.end. Blocked
+// days stay date-based; the ::timestamp casts make the comparison explicit so
+// a time-aware booking range is tested against whole blocked days (a bare
+// date column would otherwise truncate the datetime parameter's time).
 export const findConflictingBlockedDates = async ({
 	vehicleId,
-	startDate,
-	endDate
+	startAt,
+	endAt
 }: {
 	vehicleId: string;
-	startDate: string;
-	endDate: string;
+	startAt: string;
+	endAt: string;
 }) => {
 	return await db
 		.select({ id: blockedDates.id })
@@ -26,8 +29,8 @@ export const findConflictingBlockedDates = async ({
 		.where(
 			and(
 				eq(blockedDates.vehicleId, vehicleId),
-				lt(blockedDates.startDate, endDate),
-				gt(blockedDates.endDate, startDate)
+				lt(sql`${blockedDates.startDate}::timestamp`, endAt),
+				gt(sql`${blockedDates.endDate}::timestamp`, startAt)
 			)
 		);
 };

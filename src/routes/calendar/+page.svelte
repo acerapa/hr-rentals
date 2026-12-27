@@ -9,11 +9,12 @@
 	import {
 		ACTIVE_BOOKING_STATUSES,
 		BOOKING_STATUS_CHIP_STYLES,
+		dayOf,
 		todayISO
 	} from '#lib/const/booking.ts';
 	import { MAINTENANCE_CHIP_STYLE } from '#lib/const/maintenance.ts';
 	import { BookingStatus } from '#lib/const/enum.ts';
-	import { formatDate, toLabel } from '#lib/const/format.ts';
+	import { formatDate, formatTime, toLabel } from '#lib/const/format.ts';
 	import { postFormAction } from '#lib/post-action.ts';
 	import { toast } from '#lib/hooks/toast.svelte.ts';
 	import { cn } from '#lib/utils.ts';
@@ -67,13 +68,13 @@
 
 	const todaysPickups = $derived(
 		visibleBookings.filter(
-			(b) => b.startDate === todayIso && ACTIVE_BOOKING_STATUSES.includes(b.status)
+			(b) => dayOf(b.startAt) === todayIso && ACTIVE_BOOKING_STATUSES.includes(b.status)
 		)
 	);
 
 	const todaysReturns = $derived(
 		visibleBookings.filter(
-			(b) => b.endDate === todayIso && ACTIVE_BOOKING_STATUSES.includes(b.status)
+			(b) => dayOf(b.endAt) === todayIso && ACTIVE_BOOKING_STATUSES.includes(b.status)
 		)
 	);
 
@@ -247,7 +248,8 @@
 								class="text-left text-xs font-medium text-foreground hover:underline"
 								onclick={() => (selectedBookingId = booking.id)}
 							>
-								{booking.customer?.name ?? 'Booking'} · {booking.vehicle?.name ?? ''}
+								{formatTime(booking.startAt)} · {booking.customer?.name ?? 'Booking'} · {booking
+									.vehicle?.name ?? ''}
 							</button>
 						</li>
 					{/each}
@@ -269,7 +271,8 @@
 								class="text-left text-xs font-medium text-foreground hover:underline"
 								onclick={() => (selectedBookingId = booking.id)}
 							>
-								{booking.customer?.name ?? 'Booking'} · {booking.vehicle?.name ?? ''}
+								{formatTime(booking.endAt)} · {booking.customer?.name ?? 'Booking'} · {booking
+									.vehicle?.name ?? ''}
 							</button>
 						</li>
 					{/each}
@@ -380,8 +383,8 @@
 			id: editingBooking.id,
 			customerId: editingBooking.customerId,
 			vehicleName: editingBooking.vehicle?.name ?? 'Vehicle',
-			startDate: editingBooking.startDate,
-			endDate: editingBooking.endDate,
+			startAt: editingBooking.startAt,
+			endAt: editingBooking.endAt,
 			notes: editingBooking.notes
 		}}
 		onClose={() => (editingBooking = null)}

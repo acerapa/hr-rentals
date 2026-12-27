@@ -24,8 +24,8 @@
 
 	type CustomerBookingRow = {
 		id: string;
-		startDate: string;
-		endDate: string;
+		startAt: string;
+		endAt: string;
 		status: BookingStatus;
 		totalAmount: number;
 		vehicle: { name: string; plateNumber: string } | null;

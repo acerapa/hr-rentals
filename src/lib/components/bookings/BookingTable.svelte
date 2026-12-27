@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { formatDate, formatPeso } from '#lib/const/format.ts';
+	import { formatDateTime, formatPeso } from '#lib/const/format.ts';
 	import type { BookingWithRelations } from '#lib/const/booking.ts';
 	import EyeIcon from 'phosphor-svelte/lib/EyeIcon';
 	import BookingStatusBadge from './BookingStatusBadge.svelte';
@@ -51,7 +51,7 @@
 							{/if}
 						</td>
 						<td class="px-2 text-muted-foreground tabular-nums">
-							{formatDate(booking.startDate)} → {formatDate(booking.endDate)}
+							{formatDateTime(booking.startAt)} → {formatDateTime(booking.endAt)}
 						</td>
 						<td class="px-2"><BookingStatusBadge status={booking.status} /></td>
 						<td class="px-2 text-right font-medium text-foreground tabular-nums">

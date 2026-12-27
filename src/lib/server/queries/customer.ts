@@ -1,4 +1,5 @@
 import { asc, eq, sql } from 'drizzle-orm';
+import { canonicalizeBookingTimes } from '#lib/const/booking.ts';
 import type { Customer, CustomerId } from '#lib/validations/customer.validate.js';
 import { db } from '../db';
 import { bookings } from '../db/bookings.schema';
@@ -58,9 +59,10 @@ export const countCustomerBookings = async ({ id }: CustomerId) => {
 };
 
 export const getCustomerBookings = async ({ id }: CustomerId) => {
-	return await db.query.bookings.findMany({
+	const rows = await db.query.bookings.findMany({
 		where: eq(bookings.customerId, id),
-		orderBy: (bookings, { desc }) => [desc(bookings.startDate)],
+		orderBy: (bookings, { desc }) => [desc(bookings.startAt)],
 		with: { vehicle: true }
 	});
+	return rows.map(canonicalizeBookingTimes);
 };

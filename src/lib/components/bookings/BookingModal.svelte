@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { addDays, todayISO } from '#lib/const/booking.ts';
+	import { addDays, dayOf, nowMinute, rentalDays, todayISO } from '#lib/const/booking.ts';
 	import { formatPeso } from '#lib/const/format.ts';
 	import type { VehicleRow } from '#lib/server/db/vehicles.schema.ts';
 	import { fade } from 'svelte/transition';
@@ -17,15 +17,15 @@
 		// customer query shape (with or without counts) is assignable.
 		customers: { id: string; name: string }[];
 		vehicles: VehicleRow[];
-		// Pre-fills the start date when opened from a calendar day click.
+		// Pre-fills the start when opened from a calendar day click.
 		defaultStartDate?: string;
 		// When set, the modal edits this booking instead of creating one.
 		editing?: {
 			id: string;
 			customerId: string;
 			vehicleName: string;
-			startDate: string;
-			endDate: string;
+			startAt: string;
+			endAt: string;
 			notes: string;
 		} | null;
 		onClose: () => void;
@@ -34,10 +34,25 @@
 
 	const isEditing = $derived(Boolean(editing));
 
+	// A calendar day click pre-fills a 09:00 pickup — or the current minute for
+	// today — with the return 24h later. The modal is remounted for every
+	// open, so capturing the prop once at init is intentional.
+	// svelte-ignore state_referenced_locally
+	const prefilledStart = defaultStartDate
+		? defaultStartDate === todayISO()
+			? nowMinute()
+			: `${defaultStartDate}T09:00`
+		: '';
+	const prefilledEnd = prefilledStart
+		? `${addDays(dayOf(prefilledStart), 1)}${prefilledStart.slice(10)}`
+		: '';
+
 	// Mirrors the server rule: a new booking (or an edit of a future booking)
-	// can't start before today; an already-started booking may keep its start.
-	const earliestStartDate = $derived(
-		!editing || editing.startDate >= todayISO() ? todayISO() : editing.startDate
+	// can't start before now; an already-started booking may keep its start.
+	const earliestStart = $derived(
+		!editing || editing.startAt.slice(0, 16) >= nowMinute()
+			? nowMinute()
+			: editing.startAt.slice(0, 16)
 	);
 
 	// The modal is remounted for every open, so capturing `customers` once
@@ -50,8 +65,8 @@
 		customerEmail: '',
 		customerPhone: '',
 		vehicleIds: [] as string[],
-		startDate: editing?.startDate ?? defaultStartDate ?? '',
-		endDate: editing?.endDate ?? (defaultStartDate ? addDays(defaultStartDate, 1) : ''),
+		startAt: editing?.startAt ?? prefilledStart,
+		endAt: editing?.endAt ?? prefilledEnd,
 		notes: editing?.notes ?? ''
 	});
 
@@ -61,8 +76,16 @@
 		vehicles.filter((vehicle) => form.vehicleIds.includes(vehicle.id))
 	);
 
+	// Mirrors the server's billing (rentalDays) so the estimate matches what
+	// save will compute; shows one day while the range is incomplete.
+	const estimatedDays = $derived(
+		form.startAt && form.endAt && form.endAt > form.startAt
+			? rentalDays(form.startAt, form.endAt)
+			: 1
+	);
+
 	const estimatedTotal = $derived(
-		selectedVehicles.reduce((sum, vehicle) => sum + vehicle.dailyRate, 0)
+		selectedVehicles.reduce((sum, vehicle) => sum + vehicle.dailyRate, 0) * estimatedDays
 	);
 
 	function toggleVehicle(vehicleId: string) {
@@ -94,8 +117,8 @@
 		if (!isEditing) {
 			formData.set('vehicle_ids', form.vehicleIds.join(','));
 		}
-		formData.set('start_date', form.startDate);
-		formData.set('end_date', form.endDate);
+		formData.set('start_at', form.startAt);
+		formData.set('end_at', form.endAt);
 		formData.set('notes', form.notes);
 
 		isSubmitting = true;
@@ -228,27 +251,27 @@
 			<div class="grid grid-cols-2 gap-2.5">
 				<div>
 					<label class="mb-1 block text-[11px] font-medium text-foreground" for="field-start">
-						Start date *
+						Starts *
 					</label>
 					<input
 						id="field-start"
 						required
-						type="date"
-						min={earliestStartDate}
-						bind:value={form.startDate}
+						type="datetime-local"
+						min={earliestStart}
+						bind:value={form.startAt}
 						class="h-8 w-full rounded-sm border border-input bg-background px-2.5 text-xs text-foreground focus:shadow-[0_0_0_2px_var(--background),0_0_0_4px_var(--ring)] focus:outline-none"
 					/>
 				</div>
 				<div>
 					<label class="mb-1 block text-[11px] font-medium text-foreground" for="field-end">
-						End date (return) *
+						Ends (return) *
 					</label>
 					<input
 						id="field-end"
 						required
-						type="date"
-						min={form.startDate || undefined}
-						bind:value={form.endDate}
+						type="datetime-local"
+						min={form.startAt || undefined}
+						bind:value={form.endAt}
 						class="h-8 w-full rounded-sm border border-input bg-background px-2.5 text-xs text-foreground focus:shadow-[0_0_0_2px_var(--background),0_0_0_4px_var(--ring)] focus:outline-none"
 					/>
 				</div>
@@ -268,11 +291,11 @@
 
 			{#if !isEditing && selectedVehicles.length > 0}
 				<p class="rounded-sm border bg-muted/50 px-2.5 py-2 text-[11px] text-muted-foreground">
-					Estimated total (1 day per vehicle):
+					Estimated total ({estimatedDays} day{estimatedDays === 1 ? '' : 's'} per vehicle):
 					<span class="font-semibold text-foreground tabular-nums">
 						{formatPeso(estimatedTotal)}
 					</span>
-					— final total is computed from the date range on save.
+					— final total is computed from the range on save.
 				</p>
 			{/if}
 
